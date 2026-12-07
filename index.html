@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>π Studio Pro — 1M+ Real-Time Transcendental Engine</title>
+  <style>
+    :root {
+      --bg-void: #050506;
+      --bg-panel: #0c0d10;
+      --bg-elevated: #14161b;
+      --bg-hover: #1c1f26;
+      --border: #23262f;
+      --border-strong: #343946;
+      --text-primary: #f4f5f7;
+      --text-secondary: #8e95a5;
+      --orange: #ff6b00;
+      --orange-bright: #ff8c24;
+      --orange-dim: rgba(255, 107, 0, 0.14);
+      --orange-glow: rgba(255, 107, 0, 0.35);
+      --success: #10b981;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Aptos", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg-void);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-void); }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--orange); }
+
+    header {
+      height: 58px;
+      padding: 0 20px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--orange), #cc4400);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.2rem;
+      color: #050506;
+      box-shadow: 0 0 18px var(--orange-glow);
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-text span {
+      font-size: 0.72rem;
+      color: var(--orange-bright);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 600;
+    }
+
+    .telemetry-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stat-pill {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.8rem;
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stat-pill strong {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .stat-pill.highlight {
+      border-color: rgba(255, 107, 0, 0.4);
+      background: var(--orange-dim);
+    }
+
+    .stat-pill.highlight strong {
+      color: var(--orange-bright);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 10px var(--orange);
+      animation: pulse 1.2s infinite;
+    }
+
+    .status-dot.ready {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    button:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    button.primary {
+      background: var(--orange);
+      border-color: var(--orange);
+      color: #050506;
+      font-weight: 700;
+      box-shadow: 0 2px 12px var(--orange-glow);
+    }
+
+    button.primary:hover {
+      background: var(--orange-bright);
+      border-color: var(--orange-bright);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .workspace {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    aside {
+      width: 330px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .section-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mode-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mode-card {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg-void);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .mode-card:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-elevated);
+    }
+
+    .mode-card.active {
+      background: var(--orange-dim);
+      border-color: var(--orange);
+    }
+
+    .mode-card .title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .mode-card.active .title {
+      color: var(--orange-bright);
+    }
+
+    .mode-card .sub {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .search-box {
+      display: flex;
+      gap: 6px;
+    }
+
+    input {
+      background: var(--bg-void);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 11px;
+      font-size: 0.84rem;
+      font-family: inherit;
+      width: 100%;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--orange);
+      box-shadow: 0 0 0 2px var(--orange-dim);
+    }
+
+    .match-nav {
+      display: none;
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: var(--bg-void);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+    }
+
+    .match-nav.visible {
+      display: flex;
+    }
+
+    .match-nav-btns {
+      display: flex;
+      gap: 4px;
+    }
+
+    .match-nav-btns button {
+      padding: 4px 9px;
+      font-size: 0.75rem;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    .chip {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .chip:hover {
+      color: var(--orange-bright);
+      border-color: var(--orange);
+    }
+
+    .entropy-box {
+      background: var(--bg-void);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .dist-row {
+      display: grid;
+      grid-template-columns: 16px 1fr 44px;
+      align-items: center;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.74rem;
+    }
+
+    .bar-bg {
+      height: 6px;
+      background: var(--bg-elevated);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .bar-fg {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.3s ease;
+    }
+
+    .split-summary {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .split-summary strong {
+      color: var(--orange-bright);
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-void);
+      position: relative;
+    }
+
+    .toolbar {
+      height: 38px;
+      padding: 0 20px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .page-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .page-controls button {
+      padding: 3px 9px;
+      font-size: 0.75rem;
+    }
+
+    .viewport-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px 26px;
+      user-select: text;
+    }
+
+    #boot-banner {
+      background: var(--bg-panel);
+      border: 1px solid var(--orange);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-void);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 15%;
+      background: linear-gradient(90deg, var(--orange), var(--orange-bright));
+      transition: width 0.2s ease;
+    }
+
+    #text-view {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.98rem;
+      line-height: 1.8;
+      word-break: break-all;
+      letter-spacing: 0.08em;
+      color: #d6dae2;
+    }
+
+    .pi-lead {
+      color: var(--orange);
+      font-weight: 800;
+    }
+
+    .match {
+      background: var(--orange);
+      color: #050506;
+      font-weight: 800;
+      border-radius: 3px;
+      padding: 1px 3px;
+    }
+
+    .match.current {
+      background: #fff;
+      color: #050506;
+      box-shadow: 0 0 14px var(--orange);
+      outline: 2px solid var(--orange);
+    }
+
+    /* 2D Artwork + 5x5 Builder Layout */
+    #canvas-view {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .artwork-stage {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 22px;
+    }
+
+    .canvas-column {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    .swatch-box {
+      width: 11px;
+      height: 11px;
+      border-radius: 2px;
+    }
+
+    canvas {
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      image-rendering: pixelated;
+      background: #000;
+      cursor: crosshair;
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.75);
+    }
+
+    /* 5x5 Pattern Builder Panel */
+    .builder-panel {
+      width: 268px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      flex-shrink: 0;
+    }
+
+    .builder-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .builder-header h2 {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--orange-bright);
+    }
+
+    .builder-hint {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .grid-5x5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      background: var(--bg-void);
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .cell-5x5 {
+      aspect-ratio: 1 / 1;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0;
+      transition: transform 0.08s ease, border-color 0.1s ease;
+    }
+
+    .cell-5x5:hover {
+      transform: scale(1.06);
+      border-color: var(--orange);
+    }
+
+    .builder-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .builder-actions .full {
+      grid-column: span 2;
+    }
+
+    .pattern-readout {
+      background: var(--bg-void);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      word-break: break-all;
+      line-height: 1.45;
+    }
+
+    footer {
+      height: 30px;
+      padding: 0 20px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 860px) {
+      .workspace { flex-direction: column; }
+      aside { width: 100%; max-height: 45vh; border-right: none; border-bottom: 1px solid var(--border); }
+      .builder-panel { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-logo">&pi;</div>
+    <div class="brand-text">
+      <h1>Pi Studio Pro</h1>
+      <span>Binary-Splitting Chudnovsky Engine</span>
+    </div>
+  </div>
+
+  <div class="telemetry-bar">
+    <div class="stat-pill highlight">
+      <span class="status-dot" id="status-dot"></span>
+      Computed: <strong id="total-digits">0</strong>
+    </div>
+    <div class="stat-pill">
+      Compute Time: <strong id="compute-time">0.00s</strong>
+    </div>
+  </div>
+
+  <div class="header-actions">
+    <button id="compute-more-btn" class="primary" disabled>+1,000,000 Digits</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <aside>
+    <div>
+      <div class="section-label">Visualization & Encoding</div>
+      <div class="mode-stack" id="mode-stack">
+        <button class="mode-card active" data-mode="digits">
+          <span class="title">1. Raw Decimal Stream</span>
+          <span class="sub">Exact digits of &pi; (3.14159265...)</span>
+        </button>
+        <button class="mode-card" data-mode="alpha26">
+          <span class="title">2. Looping A–Z Pairs (Mod 26)</span>
+          <span class="sub">2 consecutive digits &rarr; A–Z (01=A, 27=A)</span>
+        </button>
+        <button class="mode-card" data-mode="ascii">
+          <span class="title">3. Printable ASCII Decoder</span>
+          <span class="sub">3 consecutive digits &rarr; ASCII (032–126)</span>
+        </button>
+        <button class="mode-card" data-mode="color10">
+          <span class="title">4. 10-Color Spectrum Grid</span>
+          <span class="sub">Distinct color assigned to digits 0–9</span>
+        </button>
+        <button class="mode-card" data-mode="binary">
+          <span class="title">5. Binary Contrast (0–4 vs 5–9)</span>
+          <span class="sub">0–4 Black &bull; 5–9 White pattern matrix</span>
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Instant Full-Buffer Search</div>
+      <div class="search-box">
+        <input type="text" id="search-input" placeholder="Numbers, words, or ASCII..." />
+        <button id="search-btn" class="primary">Find</button>
+      </div>
+
+      <div class="match-nav" id="match-nav">
+        <span id="match-counter" style="color:var(--orange-bright);font-weight:700;">0 / 0</span>
+        <div class="match-nav-btns">
+          <button id="prev-match-btn" title="Previous match">&uarr;</button>
+          <button id="next-match-btn" title="Next match">&darr;</button>
+        </div>
+      </div>
+
+      <div class="chips">
+        <span class="chip" data-q="999999" data-m="digits">Feynman 999999</span>
+        <span class="chip" data-q="123456" data-m="digits">123456</span>
+        <span class="chip" data-q="314159" data-m="digits">Self: 314159</span>
+        <span class="chip" data-q="ACE" data-m="alpha26">A-Z: ACE</span>
+        <span class="chip" data-q="LOVE" data-m="alpha26">A-Z: LOVE</span>
+        <span class="chip" data-q="PI" data-m="ascii">ASCII: PI</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">2D Pattern Grid Settings</div>
+      <div class="search-box" style="margin-bottom: 6px;">
+        <input type="number" id="grid-width" value="160" min="16" max="640" title="Columns (Width)" />
+        <input type="number" id="pixel-scale" value="4" min="1" max="12" title="Pixel Zoom" />
+      </div>
+      <button id="cluster-btn" style="width: 100%;">Scan 3&times;3 Solid Clusters</button>
+    </div>
+
+    <div>
+      <div class="section-label">Live Digit Distribution (0–9)</div>
+      <div class="entropy-box" id="entropy-box"></div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="toolbar">
+      <span id="toolbar-info">Initializing Chudnovsky binary splitting worker...</span>
+      <div class="page-controls">
+        <button id="prev-page-btn">&larr; Prev Window</button>
+        <span id="window-label" style="font-family:monospace;color:var(--text-primary);">0 – 25,000</span>
+        <button id="next-page-btn">Next Window &rarr;</button>
+      </div>
+    </div>
+
+    <div class="viewport-body" id="viewport-body">
+      <div id="boot-banner">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong style="color:var(--orange-bright);font-size:0.95rem;" id="boot-title">Computing 1,000,000 digits of &pi;...</strong>
+          <span style="font-family:monospace;font-size:0.82rem;color:var(--text-secondary);" id="boot-pct">Running Chudnovsky BigInt tree</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <div id="text-view"></div>
+
+      <div id="canvas-view">
+        <div class="legend" id="legend"></div>
+        <div class="artwork-stage">
+          <div class="canvas-column">
+            <canvas id="pi-canvas"></canvas>
+          </div>
+
+          <div class="builder-panel" id="builder-panel">
+            <div class="builder-header">
+              <h2>5&times;5 Artwork Searcher</h2>
+              <span id="builder-mode-tag" style="font-size:0.7rem;color:var(--text-secondary);font-family:monospace;">BINARY</span>
+            </div>
+            <div class="builder-hint" id="builder-hint">
+              Click cells to toggle <strong>0–4 (Black)</strong> or <strong>5–9 (White)</strong>, then search the grid.
+            </div>
+            <div class="grid-5x5" id="grid-5x5"></div>
+            <div class="pattern-readout" id="pattern-readout">Row constraints ready</div>
+            <div class="builder-actions">
+              <button id="search-5x5-btn" class="primary full">Search 5&times;5 Pattern</button>
+              <button id="random-5x5-btn">Randomize</button>
+              <button id="clear-5x5-btn">Clear</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<footer>
+  <span>GitHub Pages Static Single-File App &bull; Native BigInt Chudnovsky Algorithm</span>
+  <span id="inspector-readout">Ready</span>
+</footer>
+
+<script>
+  const workerCode = `
+    const C = 640320n;
+    const C3_OVER_24 = (C * C * C) / 24n;
+
+    function bs(a, b) {
+      if (b - a === 1n) {
+        let Pab, Qab, Tab;
+        if (a === 0n) {
+          Pab = 1n;
+          Qab = 1n;
+        } else {
+          Pab = (6n * a - 5n) * (2n * a - 1n) * (6n * a - 1n);
+          Qab = a * a * a * C3_OVER_24;
+        }
+        Tab = Pab * (13591409n + 545140134n * a);
+        if ((a & 1n) === 1n) Tab = -Tab;
+        return [Pab, Qab, Tab];
+      }
+      const m = (a + b) >> 1n;
+      const [Pam, Qam, Tam] = bs(a, m);
+      const [Pmb, Qmb, Tmb] = bs(m, b);
+      return [Pam * Pmb, Qam * Qmb, Qmb * Tam + Pam * Tmb];
+    }
+
+    function isqrt(n) {
+      if (n < 2n) return n;
+      const bitLen = n.toString(2).length;
+      let x = 1n << BigInt((bitLen + 1) >> 1);
+      while (true) {
+        const y = (x + n / x) >> 1n;
+        if (y >= x) return x;
+        x = y;
+      }
+    }
+
+    function computePiDigits(digits) {
+      const t0 = performance.now();
+      const terms = BigInt(Math.ceil(digits / 14.181647462725477)) + 2n;
+      self.postMessage({ type: "progress", pct: 35, msg: "Evaluating binary splitting tree..." });
+
+      const [P, Q, T] = bs(0n, terms);
+      self.postMessage({ type: "progress", pct: 75, msg: "Computing high-precision square root & division..." });
+
+      const scale = 10n ** BigInt(digits + 10);
+      const sqrtC = isqrt(10005n * scale * scale);
+      const piScaled = (Q * 426880n * sqrtC) / T;
+      const str = piScaled.toString().slice(0, digits + 1);
+      const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+
+      self.postMessage({ type: "done", digits: str, elapsed });
+    }
+
+    self.onmessage = (e) => {
+      if (e.data.cmd === "compute") computePiDigits(e.data.digits);
+    };
+  `;
+
+  const worker = new Worker(URL.createObjectURL(new Blob([workerCode], { type: "application/javascript" })));
+
+  let piRaw = "";
+  let alphaCache = "";
+  let asciiCache = "";
+  let counts = new Array(10).fill(0);
+
+  let activeMode = "digits";
+  let windowOffset = 0;
+  const WINDOW_SIZE = 25000;
+
+  let searchQuery = "";
+  let matchIndices = [];
+  let activeMatchIdx = -1;
+  let canvasArtMatches = [];
+  let activeArtMatchIdx = -1;
+  let showClusters = false;
+  let targetDigits = 1000000;
+
+  // 5x5 builder grid: in binary mode stores 0 (0-4 black) or 1 (5-9 white); in color10 stores digit 0-9
+  let stampGrid = new Array(25).fill(0);
+
+  const PALETTE_10 = [
+    "#090a0d", "#ff6b00", "#ff9e44", "#facc15", "#22c55e",
+    "#06b6d4", "#3b82f6", "#a855f7", "#f43f5e", "#f8fafc"
+  ];
+
+  const totalDigitsEl = document.getElementById("total-digits");
+  const computeTimeEl = document.getElementById("compute-time");
+  const statusDot = document.getElementById("status-dot");
+  const computeMoreBtn = document.getElementById("compute-more-btn");
+
+  const bootBanner = document.getElementById("boot-banner");
+  const bootTitle = document.getElementById("boot-title");
+  const bootPct = document.getElementById("boot-pct");
+  const progressFill = document.getElementById("progress-fill");
+
+  const modeCards = document.querySelectorAll(".mode-card");
+  const searchInput = document.getElementById("search-input");
+  const searchBtn = document.getElementById("search-btn");
+  const matchNav = document.getElementById("match-nav");
+  const matchCounter = document.getElementById("match-counter");
+  const prevMatchBtn = document.getElementById("prev-match-btn");
+  const nextMatchBtn = document.getElementById("next-match-btn");
+  const chips = document.querySelectorAll(".chip");
+
+  const gridWidthInput = document.getElementById("grid-width");
+  const pixelScaleInput = document.getElementById("pixel-scale");
+  const clusterBtn = document.getElementById("cluster-btn");
+  const entropyBox = document.getElementById("entropy-box");
+
+  const toolbarInfo = document.getElementById("toolbar-info");
+  const windowLabel = document.getElementById("window-label");
+  const prevPageBtn = document.getElementById("prev-page-btn");
+  const nextPageBtn = document.getElementById("next-page-btn");
+
+  const viewportBody = document.getElementById("viewport-body");
+  const textView = document.getElementById("text-view");
+  const canvasView = document.getElementById("canvas-view");
+  const legendEl = document.getElementById("legend");
+  const canvas = document.getElementById("pi-canvas");
+  const ctx = canvas.getContext("2d");
+  const inspectorReadout = document.getElementById("inspector-readout");
+
+  const grid5x5El = document.getElementById("grid-5x5");
+  const builderModeTag = document.getElementById("builder-mode-tag");
+  const builderHint = document.getElementById("builder-hint");
+  const patternReadout = document.getElementById("pattern-readout");
+  const search5x5Btn = document.getElementById("search-5x5-btn");
+  const random5x5Btn = document.getElementById("random-5x5-btn");
+  const clear5x5Btn = document.getElementById("clear-5x5-btn");
+
+  function buildDecodedCaches(digits) {
+    const alphaLen = Math.floor((digits.length - 1) / 2);
+    const alphaArr = new Array(alphaLen);
+    for (let i = 0; i < alphaLen; i++) {
+      const p = i * 2 + 1;
+      const val = (digits.charCodeAt(p) - 48) * 10 + (digits.charCodeAt(p + 1) - 48);
+      const code = ((val === 0 ? 26 : val) - 1) % 26;
+      alphaArr[i] = String.fromCharCode(65 + code);
+    }
+    alphaCache = alphaArr.join("");
+
+    const asciiLen = Math.floor((digits.length - 1) / 3);
+    const asciiArr = new Array(asciiLen);
+    for (let i = 0; i < asciiLen; i++) {
+      const p = i * 3 + 1;
+      const val = (digits.charCodeAt(p) - 48) * 100 +
+                  (digits.charCodeAt(p + 1) - 48) * 10 +
+                  (digits.charCodeAt(p + 2) - 48);
+      asciiArr[i] = (val >= 32 && val <= 126) ? String.fromCharCode(val) : "·";
+    }
+    asciiCache = asciiArr.join("");
+  }
+
+  function computeDistribution(digits) {
+    counts.fill(0);
+    for (let i = 0; i < digits.length; i++) counts[digits.charCodeAt(i) - 48]++;
+    const total = digits.length || 1;
+    let html = "";
+    for (let d = 0; d <= 9; d++) {
+      const pct = ((counts[d] / total) * 100).toFixed(2);
+      const width = Math.min(100, (counts[d] / total) * 100 * 7);
+      const color = d === 0 ? "#64748b" : PALETTE_10[d];
+      html += `
+        <div class="dist-row">
+          <span style="color:${color};font-weight:700">${d}</span>
+          <div class="bar-bg"><div class="bar-fg" style="width:${width}%;background:${color}"></div></div>
+          <span style="text-align:right;color:var(--text-secondary)">${pct}%</span>
+        </div>
+      `;
+    }
+    const low = counts[0] + counts[1] + counts[2] + counts[3] + counts[4];
+    const lowPct = ((low / total) * 100).toFixed(2);
+    const highPct = (100 - parseFloat(lowPct)).toFixed(2);
+    html += `
+      <div class="split-summary">
+        <span>0–4 Black: <strong>${lowPct}%</strong></span>
+        <span>5–9 White: <strong>${highPct}%</strong></span>
+      </div>
+    `;
+    entropyBox.innerHTML = html;
+  }
+
+  function getActiveStream() {
+    if (activeMode === "alpha26") return alphaCache;
+    if (activeMode === "ascii") return asciiCache;
+    return piRaw;
+  }
+
+  function scrollCurrentMatchIntoView() {
+    requestAnimationFrame(() => {
+      const activeEl = document.querySelector("#text-view .match.current") || document.querySelector("#text-view .match");
+      if (activeEl) {
+        activeEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    });
+  }
+
+  function executeSearch() {
+    const rawQ = searchInput.value.trim();
+    searchQuery = rawQ;
+    matchIndices = [];
+    activeMatchIdx = -1;
+    canvasArtMatches = [];
+    activeArtMatchIdx = -1;
+
+    if (!rawQ || !piRaw) {
+      matchNav.classList.remove("visible");
+      render();
+      return;
+    }
+
+    const stream = getActiveStream();
+    const query = activeMode === "alpha26" ? rawQ.toUpperCase() : rawQ;
+    const t0 = performance.now();
+
+    let pos = stream.indexOf(query);
+    while (pos !== -1) {
+      matchIndices.push(pos);
+      if (matchIndices.length >= 10000) break;
+      pos = stream.indexOf(query, pos + 1);
+    }
+
+    const searchMs = (performance.now() - t0).toFixed(1);
+
+    if (matchIndices.length > 0) {
+      activeMatchIdx = 0;
+      matchNav.classList.add("visible");
+      jumpToMatch(0);
+      toolbarInfo.textContent = `Found ${matchIndices.length.toLocaleString()}${matchIndices.length === 10000 ? "+" : ""} matches in ${searchMs}ms`;
+    } else {
+      matchNav.classList.add("visible");
+      matchCounter.textContent = "0 / 0";
+      toolbarInfo.textContent = `0 matches for "${query}" across ${stream.length.toLocaleString()} units (${searchMs}ms)`;
+      render();
+    }
+  }
+
+  function jumpToMatch(idx) {
+    if (matchIndices.length === 0) return;
+    activeMatchIdx = (idx + matchIndices.length) % matchIndices.length;
+    const targetPos = matchIndices[activeMatchIdx];
+
+    matchCounter.textContent = `${activeMatchIdx + 1} / ${matchIndices.length}`;
+    inspectorReadout.textContent = `Match #${activeMatchIdx + 1} at offset ${targetPos.toLocaleString()}`;
+
+    windowOffset = Math.max(0, Math.floor(targetPos / 1000) * 1000 - 2000);
+    render();
+    scrollCurrentMatchIntoView();
+  }
+
+  // --- 5x5 ARTWORK BUILDER & 2D PATTERN SEARCH ---
+  function render5x5Builder() {
+    const isBinary = activeMode !== "color10";
+    builderModeTag.textContent = isBinary ? "BINARY" : "10-COLOR";
+    builderHint.innerHTML = isBinary
+      ? "Click cells to toggle <strong>0–4 (Black)</strong> or <strong>5–9 (White)</strong>, then search the 2D grid."
+      : "Click cells to cycle digits <strong>0–9</strong> colors, then search exact 5&times;5 digit blocks.";
+
+    grid5x5El.innerHTML = "";
+    const rowSummaries = [];
+
+    for (let r = 0; r < 5; r++) {
+      let rowStr = "";
+      for (let c = 0; c < 5; c++) {
+        const i = r * 5 + c;
+        const val = stampGrid[i];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cell-5x5";
+
+        if (isBinary) {
+          const isWhite = val === 1;
+          btn.style.background = isWhite ? "#f8fafc" : "#090a0d";
+          btn.style.color = isWhite ? "#090a0d" : "#ff8c24";
+          btn.textContent = isWhite ? "5-9" : "0-4";
+          rowStr += isWhite ? "W" : "B";
+        } else {
+          const digit = val % 10;
+          btn.style.background = PALETTE_10[digit];
+          btn.style.color = (digit === 0 || digit === 6 || digit === 7) ? "#f8fafc" : "#090a0d";
+          btn.textContent = String(digit);
+          rowStr += String(digit);
+        }
+
+        btn.addEventListener("click", () => {
+          if (isBinary) {
+            stampGrid[i] = stampGrid[i] === 1 ? 0 : 1;
+          } else {
+            stampGrid[i] = (stampGrid[i] + 1) % 10;
+          }
+          render5x5Builder();
+        });
+
+        grid5x5El.appendChild(btn);
+      }
+      rowSummaries.push(rowStr);
+    }
+
+    patternReadout.textContent = `5×5 Rows: ${rowSummaries.join(" / ")}`;
+  }
+
+  function search5x5Pattern() {
+    if (!piRaw || piRaw.length < 25) return;
+    const cols = Math.max(16, Math.min(640, parseInt(gridWidthInput.value, 10) || 160));
+    const isBinary = activeMode !== "color10";
+    const maxRows = Math.floor(piRaw.length / cols);
+    const t0 = performance.now();
+
+    canvasArtMatches = [];
+    activeArtMatchIdx = -1;
+    matchIndices = [];
+    activeMatchIdx = -1;
+    searchQuery = "";
+    searchInput.value = "";
+
+    for (let r = 0; r <= maxRows - 5; r++) {
+      for (let c = 0; c <= cols - 5; c++) {
+        let matched = true;
+        for (let dr = 0; dr < 5 && matched; dr++) {
+          for (let dc = 0; dc < 5; dc++) {
+            const idx = (r + dr) * cols + (c + dc);
+            const d = piRaw.charCodeAt(idx) - 48;
+            const target = stampGrid[dr * 5 + dc];
+            if (isBinary) {
+              const cellBin = d <= 4 ? 0 : 1;
+              if (cellBin !== target) { matched = false; break; }
+            } else {
+              if (d !== target) { matched = false; break; }
+            }
+          }
+        }
+        if (matched) {
+          canvasArtMatches.push({ row: r, col: c, offset: r * cols + c });
+          if (canvasArtMatches.length >= 2000) break;
+        }
+      }
+      if (canvasArtMatches.length >= 2000) break;
+    }
+
+    const ms = (performance.now() - t0).toFixed(1);
+    if (canvasArtMatches.length > 0) {
+      activeArtMatchIdx = 0;
+      matchIndices = canvasArtMatches.map((m) => m.offset);
+      activeMatchIdx = 0;
+      matchNav.classList.add("visible");
+      jumpToArtMatch(0);
+      toolbarInfo.textContent = `Found ${canvasArtMatches.length}${canvasArtMatches.length === 2000 ? "+" : ""} 5×5 artwork matches in ${ms}ms`;
+    } else {
+      matchNav.classList.add("visible");
+      matchCounter.textContent = "0 / 0";
+      toolbarInfo.textContent = `No exact 5×5 artwork matches found across ${maxRows.toLocaleString()} rows (${ms}ms)`;
+      render();
+    }
+  }
+
+  function jumpToArtMatch(idx) {
+    if (canvasArtMatches.length === 0) return;
+    activeArtMatchIdx = (idx + canvasArtMatches.length) % canvasArtMatches.length;
+    activeMatchIdx = activeArtMatchIdx;
+    const hit = canvasArtMatches[activeArtMatchIdx];
+
+    matchCounter.textContent = `${activeArtMatchIdx + 1} / ${canvasArtMatches.length}`;
+    inspectorReadout.textContent = `5×5 Match #${activeArtMatchIdx + 1} at row ${hit.row}, col ${hit.col} (offset #${hit.offset.toLocaleString()})`;
+
+    const cols = Math.max(16, Math.min(640, parseInt(gridWidthInput.value, 10) || 160));
+    const startRow = Math.max(0, hit.row - 8);
+    windowOffset = Math.max(0, startRow * cols);
+    render();
+
+    requestAnimationFrame(() => {
+      const scale = Math.max(1, Math.min(12, parseInt(pixelScaleInput.value, 10) || 4));
+      const relRow = hit.row - Math.floor(windowOffset / cols);
+      const targetY = Math.max(0, relRow * scale - 80);
+      viewportBody.scrollTo({ top: targetY, behavior: "smooth" });
+    });
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function render() {
+    if (!piRaw) return;
+    const stream = getActiveStream();
+    const maxLen = stream.length;
+    windowOffset = Math.max(0, Math.min(windowOffset, Math.max(0, maxLen - WINDOW_SIZE)));
+
+    const endOffset = Math.min(maxLen, windowOffset + WINDOW_SIZE);
+    windowLabel.textContent = `${windowOffset.toLocaleString()} – ${endOffset.toLocaleString()}`;
+
+    if (activeMode === "color10" || activeMode === "binary") {
+      textView.style.display = "none";
+      canvasView.style.display = "flex";
+
+      legendEl.innerHTML = activeMode === "binary"
+        ? `<span class="swatch"><span class="swatch-box" style="background:#090a0d;border:1px solid #444"></span>0–4 (Black)</span>
+           <span class="swatch"><span class="swatch-box" style="background:#f8fafc"></span>5–9 (White)</span>`
+        : PALETTE_10.map((hex, i) =>
+            `<span class="swatch"><span class="swatch-box" style="background:${hex};border:1px solid #444"></span>${i}</span>`
+          ).join("");
+
+      render5x5Builder();
+      renderCanvas(windowOffset, endOffset);
+    } else {
+      canvasView.style.display = "none";
+      textView.style.display = "block";
+      renderTextWindow(stream, windowOffset, endOffset);
+    }
+  }
+
+  function renderTextWindow(stream, start, end) {
+    const slice = stream.slice(start, end);
+    const query = activeMode === "alpha26" ? searchQuery.toUpperCase() : searchQuery;
+
+    if (!query || matchIndices.length === 0) {
+      textView.innerHTML = formatChunk(slice, start === 0);
+      return;
+    }
+
+    let html = "";
+    let cursor = start;
+    const activeGlobalPos = matchIndices[activeMatchIdx];
+
+    for (let i = 0; i < matchIndices.length; i++) {
+      const mPos = matchIndices[i];
+      if (mPos + query.length <= start) continue;
+      if (mPos >= end) break;
+
+      const localStart = Math.max(start, mPos);
+      const localEnd = Math.min(end, mPos + query.length);
+
+      if (localStart > cursor) {
+        html += formatChunk(stream.slice(cursor, localStart), cursor === 0);
+      }
+      const cls = mPos === activeGlobalPos ? "match current" : "match";
+      html += `<span class="${cls}">${escapeHtml(stream.slice(localStart, localEnd))}</span>`;
+      cursor = localEnd;
+    }
+
+    if (cursor < end) {
+      html += formatChunk(stream.slice(cursor, end), cursor === 0);
+    }
+
+    textView.innerHTML = html;
+  }
+
+  function formatChunk(str, isAtOrigin) {
+    if (activeMode === "digits" && isAtOrigin && str.length > 1) {
+      return `<span class="pi-lead">3.</span>${escapeHtml(str.slice(1))}`;
+    }
+    return escapeHtml(str);
+  }
+
+  function renderCanvas(start, end) {
+    const cols = Math.max(16, Math.min(640, parseInt(gridWidthInput.value, 10) || 160));
+    const scale = Math.max(1, Math.min(12, parseInt(pixelScaleInput.value, 10) || 4));
+    const count = end - start;
+    const rows = Math.ceil(count / cols);
+
+    canvas.width = cols * scale;
+    canvas.height = Math.max(1, rows) * scale;
+
+    for (let i = 0; i < count; i++) {
+      const d = piRaw.charCodeAt(start + i) - 48;
+      const x = (i % cols) * scale;
+      const y = Math.floor(i / cols) * scale;
+
+      ctx.fillStyle = activeMode === "binary"
+        ? (d <= 4 ? "#090a0d" : "#f8fafc")
+        : PALETTE_10[d];
+      ctx.fillRect(x, y, scale, scale);
+    }
+
+    // Draw 5x5 artwork match boxes
+    if (canvasArtMatches.length > 0) {
+      const activeHit = canvasArtMatches[activeArtMatchIdx];
+      for (let m = 0; m < canvasArtMatches.length; m++) {
+        const hit = canvasArtMatches[m];
+        const rel = hit.offset - start;
+        if (rel < 0 || rel >= count) continue;
+        const c = rel % cols;
+        const r = Math.floor(rel / cols);
+        if (c + 5 > cols || r + 5 > rows) continue;
+
+        const isCurrent = hit === activeHit;
+        ctx.strokeStyle = isCurrent ? "#ffffff" : "#ff6b00";
+        ctx.lineWidth = isCurrent ? Math.max(2.5, scale * 0.65) : Math.max(1.5, scale * 0.35);
+        ctx.strokeRect(c * scale, r * scale, scale * 5, scale * 5);
+      }
+    }
+
+    if (searchQuery && matchIndices.length > 0 && activeMode === "digits") {
+      const mPos = matchIndices[activeMatchIdx];
+      if (mPos >= start && mPos < end) {
+        ctx.strokeStyle = "#ff6b00";
+        ctx.lineWidth = Math.max(2, scale * 0.5);
+        for (let k = 0; k < searchQuery.length; k++) {
+          const rel = (mPos - start) + k;
+          if (rel >= count) break;
+          ctx.strokeRect((rel % cols) * scale, Math.floor(rel / cols) * scale, scale, scale);
+        }
+      }
+    }
+
+    if (showClusters && rows >= 3) {
+      ctx.strokeStyle = "#ff6b00";
+      ctx.lineWidth = Math.max(1.5, scale * 0.4);
+      let clusters = 0;
+
+      for (let r = 0; r < rows - 2; r++) {
+        for (let c = 0; c < cols - 2; c++) {
+          const idx = start + r * cols + c;
+          if (idx + 2 * cols + 2 >= end) break;
+          const base = activeMode === "binary"
+            ? (piRaw.charCodeAt(idx) - 48 <= 4 ? 0 : 1)
+            : piRaw.charCodeAt(idx);
+
+          let same = true;
+          for (let dr = 0; dr < 3 && same; dr++) {
+            for (let dc = 0; dc < 3; dc++) {
+              const cur = activeMode === "binary"
+                ? (piRaw.charCodeAt(idx + dr * cols + dc) - 48 <= 4 ? 0 : 1)
+                : piRaw.charCodeAt(idx + dr * cols + dc);
+              if (cur !== base) { same = false; break; }
+            }
+          }
+          if (same) {
+            clusters++;
+            ctx.strokeRect(c * scale, r * scale, scale * 3, scale * 3);
+          }
+        }
+      }
+      toolbarInfo.textContent = `Detected ${clusters} solid 3×3 block(s) in current window`;
+    }
+  }
+
+  worker.onmessage = (e) => {
+    if (e.data.type === "progress") {
+      progressFill.style.width = `${e.data.pct}%`;
+      bootPct.textContent = e.data.msg;
+    } else if (e.data.type === "done") {
+      piRaw = e.data.digits;
+      progressFill.style.width = "100%";
+
+      totalDigitsEl.textContent = (piRaw.length - 1).toLocaleString();
+      computeTimeEl.textContent = `${e.data.elapsed}s`;
+      statusDot.classList.add("ready");
+      computeMoreBtn.disabled = false;
+
+      buildDecodedCaches(piRaw);
+      computeDistribution(piRaw);
+
+      setTimeout(() => { bootBanner.style.display = "none"; }, 450);
+
+      toolbarInfo.textContent = `Loaded ${(piRaw.length - 1).toLocaleString()} decimal places of π into memory.`;
+      if (searchQuery) executeSearch();
+      else render();
+    }
+  };
+
+  function startComputation(digits) {
+    bootBanner.style.display = "flex";
+    bootTitle.textContent = `Computing ${digits.toLocaleString()} digits of π...`;
+    progressFill.style.width = "15%";
+    statusDot.classList.remove("ready");
+    computeMoreBtn.disabled = true;
+    worker.postMessage({ cmd: "compute", digits });
+  }
+
+  startComputation(targetDigits);
+
+  computeMoreBtn.addEventListener("click", () => {
+    targetDigits += 1000000;
+    startComputation(targetDigits);
+  });
+
+  modeCards.forEach((card) => {
+    card.addEventListener("click", () => {
+      modeCards.forEach((c) => c.classList.remove("active"));
+      card.classList.add("active");
+      const prevIsArt = activeMode === "color10" || activeMode === "binary";
+      activeMode = card.dataset.mode;
+      const nextIsArt = activeMode === "color10" || activeMode === "binary";
+
+      if (prevIsArt !== nextIsArt) {
+        stampGrid = new Array(25).fill(0);
+        canvasArtMatches = [];
+        activeArtMatchIdx = -1;
+      }
+
+      windowOffset = 0;
+      if (searchQuery) executeSearch();
+      else render();
+    });
+  });
+
+  searchBtn.addEventListener("click", executeSearch);
+  searchInput.addEventListener("keydown", (e) => { if (e.key === "Enter") executeSearch(); });
+
+  prevMatchBtn.addEventListener("click", () => {
+    if (canvasArtMatches.length > 0 && (activeMode === "color10" || activeMode === "binary")) {
+      jumpToArtMatch(activeArtMatchIdx - 1);
+    } else {
+      jumpToMatch(activeMatchIdx - 1);
+    }
+  });
+
+  nextMatchBtn.addEventListener("click", () => {
+    if (canvasArtMatches.length > 0 && (activeMode === "color10" || activeMode === "binary")) {
+      jumpToArtMatch(activeArtMatchIdx + 1);
+    } else {
+      jumpToMatch(activeMatchIdx + 1);
+    }
+  });
+
+  chips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const mode = chip.dataset.m;
+      modeCards.forEach((c) => c.classList.toggle("active", c.dataset.mode === mode));
+      activeMode = mode;
+      searchInput.value = chip.dataset.q;
+      executeSearch();
+    });
+  });
+
+  prevPageBtn.addEventListener("click", () => {
+    windowOffset = Math.max(0, windowOffset - WINDOW_SIZE);
+    render();
+  });
+
+  nextPageBtn.addEventListener("click", () => {
+    const stream = getActiveStream();
+    if (windowOffset + WINDOW_SIZE < stream.length) {
+      windowOffset += WINDOW_SIZE;
+      render();
+    }
+  });
+
+  gridWidthInput.addEventListener("change", () => {
+    if (canvasArtMatches.length > 0) search5x5Pattern();
+    else render();
+  });
+
+  pixelScaleInput.addEventListener("change", render);
+
+  clusterBtn.addEventListener("click", () => {
+    showClusters = !showClusters;
+    clusterBtn.classList.toggle("primary", showClusters);
+    clusterBtn.textContent = showClusters ? "3×3 Cluster Scan: ON" : "Scan 3×3 Solid Clusters";
+    if (activeMode !== "color10" && activeMode !== "binary") {
+      modeCards.forEach((c) => c.classList.toggle("active", c.dataset.mode === "binary"));
+      activeMode = "binary";
+    }
+    render();
+  });
+
+  search5x5Btn.addEventListener("click", search5x5Pattern);
+
+  random5x5Btn.addEventListener("click", () => {
+    const isBinary = activeMode !== "color10";
+    stampGrid = stampGrid.map(() => isBinary ? (Math.random() < 0.5 ? 0 : 1) : Math.floor(Math.random() * 10));
+    render5x5Builder();
+    search5x5Pattern();
+  });
+
+  clear5x5Btn.addEventListener("click", () => {
+    stampGrid = new Array(25).fill(0);
+    canvasArtMatches = [];
+    activeArtMatchIdx = -1;
+    matchIndices = [];
+    activeMatchIdx = -1;
+    matchNav.classList.remove("visible");
+    render5x5Builder();
+    render();
+  });
+
+  canvas.addEventListener("mousemove", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const cols = Math.max(16, Math.min(640, parseInt(gridWidthInput.value, 10) || 160));
+    const scale = Math.max(1, Math.min(12, parseInt(pixelScaleInput.value, 10) || 4));
+    const col = Math.floor((e.clientX - rect.left) / scale);
+    const row = Math.floor((e.clientY - rect.top) / scale);
+    const idx = windowOffset + row * cols + col;
+    if (idx >= 0 && idx < piRaw.length) {
+      inspectorReadout.textContent = `Offset #${idx.toLocaleString()} | Digit: ${piRaw[idx]} | Grid (${col}, ${row})`;
+    }
+  });
+</script>
+</body>
+</html>
