@@ -1,0 +1,2275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pi Pattern Finding Model (BUILD 6)</title>
+  <style>
+    :root {
+      --bg-canvas: #060608;
+      --bg-surface: #0c0d10;
+      --bg-card: #121419;
+      --bg-hover: #191d26;
+      --line-subtle: #1e232e;
+      --line-strong: #2e3546;
+      --ink-primary: #f5f7fa;
+      --ink-secondary: #929bab;
+      --ink-muted: #5d6678;
+      --accent: #ff6a00;
+      --accent-soft: #ff8f3d;
+      --accent-wash: rgba(255, 106, 0, 0.13);
+      --accent-ring: rgba(255, 106, 0, 0.38);
+      --danger: #ef4444;
+      --danger-wash: rgba(239, 68, 68, 0.16);
+      --ok: #16a34a;
+      --synth-hi: #ffb36b;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: "Aptos", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulseLed {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    @keyframes buzzerShake {
+      0%, 100% { transform: translateX(0); }
+      15% { transform: translateX(-11px) rotate(-0.35deg); }
+      30% { transform: translateX(10px) rotate(0.35deg); }
+      45% { transform: translateX(-8px); }
+      60% { transform: translateX(6px); }
+      75% { transform: translateX(-3px); }
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(255, 106, 0, 0.55); }
+      100% { box-shadow: 0 0 0 8px rgba(255, 106, 0, 0); }
+    }
+
+    .buzzer-shake { animation: buzzerShake 0.42s var(--ease-out); }
+
+    .red-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 65;
+      opacity: 0;
+      box-shadow: inset 0 0 115px 30px rgba(220, 38, 38, 0.58), inset 0 0 28px 4px rgba(239, 68, 68, 0.8);
+      background: radial-gradient(circle at center, transparent 56%, rgba(185, 28, 28, 0.24) 100%);
+      transition: opacity 0.26s var(--ease-out);
+    }
+    .red-vignette.active { opacity: 1; }
+
+    .app-shell {
+      display: grid;
+      grid-template-rows: 52px 1fr 28px;
+      height: 100vh;
+      width: 100vw;
+      animation: panelIn 0.3s var(--ease-out);
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--line-subtle);
+      gap: 12px;
+      z-index: 25;
+    }
+
+    .brand-group { display: flex; align-items: center; gap: 10px; }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #060608;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 1.05rem;
+      transition: transform 0.24s var(--ease-spring), box-shadow 0.24s var(--ease-out);
+    }
+
+    .brand-mark:hover {
+      transform: scale(1.07) rotate(-4deg);
+      box-shadow: 0 0 16px var(--accent-ring);
+    }
+
+    .brand-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .brand-meta {
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+      padding-left: 10px;
+      border-left: 1px solid var(--line-subtle);
+    }
+
+    .metrics-strip { display: flex; align-items: center; gap: 8px; }
+
+    .metric-cell {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--line-subtle);
+      border-radius: 5px;
+      font-size: 0.73rem;
+      color: var(--ink-secondary);
+    }
+
+    .metric-cell.active-accent {
+      border-color: rgba(255, 106, 0, 0.45);
+      background: var(--accent-wash);
+      color: var(--ink-primary);
+    }
+
+    .metric-cell strong { color: var(--ink-primary); font-weight: 700; }
+    .metric-cell.active-accent strong { color: var(--accent-soft); }
+
+    .led {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulseLed 1.1s infinite;
+    }
+    .led.ok { background: var(--ok); animation: none; }
+
+    .header-controls { display: flex; align-items: center; gap: 6px; }
+
+    button {
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      border: 1px solid var(--line-subtle);
+      border-radius: 5px;
+      padding: 6px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.14s var(--ease-out), border-color 0.14s var(--ease-out), transform 0.12s var(--ease-out), color 0.14s var(--ease-out);
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: var(--line-strong);
+      transform: translateY(-1px);
+    }
+
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    button.btn-accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #060608;
+      font-weight: 700;
+    }
+    button.btn-accent:hover:not(:disabled) {
+      background: var(--accent-soft);
+      border-color: var(--accent-soft);
+    }
+
+    button.btn-ghost-active {
+      border-color: var(--accent);
+      color: var(--accent-soft);
+      background: var(--accent-wash);
+    }
+
+    /* Main Layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 328px 1fr;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .sidebar {
+      background: var(--bg-surface);
+      border-right: 1px solid var(--line-subtle);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      overflow-y: auto;
+    }
+
+    .group-label {
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mode-list { display: flex; flex-direction: column; gap: 4px; }
+
+    .mode-item {
+      width: 100%;
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--line-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: transform 0.15s var(--ease-out), border-color 0.15s var(--ease-out), background 0.15s var(--ease-out);
+    }
+
+    .mode-item.is-selected {
+      background: var(--accent-wash);
+      border-color: var(--accent);
+      transform: translateX(3px);
+    }
+
+    .mode-item-main { display: flex; flex-direction: column; gap: 1px; }
+    .mode-item-name { font-size: 0.78rem; font-weight: 700; }
+    .mode-item.is-selected .mode-item-name { color: var(--accent-soft); }
+    .mode-item-sub { font-size: 0.68rem; color: var(--ink-secondary); }
+    .mode-kbd {
+      font-size: 0.66rem;
+      color: var(--ink-muted);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--line-subtle);
+      background: var(--bg-surface);
+    }
+
+    .search-row { display: flex; gap: 6px; }
+
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      border: 1px solid var(--line-subtle);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 0.77rem;
+      font-family: inherit;
+      transition: border-color 0.14s var(--ease-out), box-shadow 0.14s var(--ease-out);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 16px;
+      margin: 0;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-wash);
+    }
+
+    .smart-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 6px;
+      padding: 5px 8px;
+      border-radius: 5px;
+      background: var(--bg-card);
+      border: 1px solid var(--line-subtle);
+      font-size: 0.7rem;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+
+    .smart-toggle input { width: auto; accent-color: var(--accent); cursor: pointer; }
+
+    .pattern-tools {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .pattern-tools button { padding: 4px 6px; font-size: 0.69rem; }
+
+    .intel-card {
+      display: none;
+      margin-top: 7px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--line-strong);
+      font-size: 0.71rem;
+      line-height: 1.48;
+      animation: panelIn 0.2s var(--ease-out);
+    }
+
+    .intel-card.open { display: flex; flex-direction: column; gap: 4px; }
+    .intel-card.miss { border-color: rgba(239, 68, 68, 0.8); background: var(--danger-wash); }
+
+    .intel-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+    .match-steps { display: flex; gap: 4px; }
+    .match-steps button { padding: 2px 7px; font-size: 0.7rem; }
+
+    .preset-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .preset-tag {
+      font-size: 0.67rem;
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: var(--bg-card);
+      border: 1px solid var(--line-subtle);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: all 0.14s var(--ease-out);
+    }
+    .preset-tag:hover {
+      color: var(--accent-soft);
+      border-color: var(--accent);
+      background: var(--accent-wash);
+    }
+
+    /* Audio Deck */
+    .synth-card {
+      background: var(--bg-card);
+      border: 1px solid var(--line-subtle);
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .synth-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .synth-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+    .note-badge {
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: var(--bg-surface);
+      border: 1px solid var(--line-strong);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--accent-soft);
+      white-space: nowrap;
+    }
+
+    .synth-slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.69rem;
+      color: var(--ink-secondary);
+    }
+
+    /* Palette & Binary Customization */
+    .custom-card {
+      background: var(--bg-card);
+      border: 1px solid var(--line-subtle);
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .color-swatches-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+
+    .color-pick-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      background: var(--bg-surface);
+      border: 1px solid var(--line-subtle);
+      border-radius: 4px;
+      padding: 3px;
+      font-size: 0.65rem;
+      color: var(--ink-secondary);
+    }
+
+    .color-pick-item input[type="color"] {
+      width: 100%;
+      height: 18px;
+      border: none;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .bw-pills {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+
+    .bw-pill {
+      padding: 3px 0;
+      text-align: center;
+      border-radius: 4px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      border: 1px solid var(--line-strong);
+      cursor: pointer;
+    }
+    .bw-pill.white-side { background: #f5f7fa; color: #060608; }
+    .bw-pill.black-side { background: #08090c; color: var(--accent-soft); }
+
+    .dist-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--line-subtle);
+      border-radius: 6px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .dist-line {
+      display: grid;
+      grid-template-columns: 14px 1fr 42px;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.69rem;
+    }
+
+    .meter { height: 5px; background: var(--bg-surface); border-radius: 2px; overflow: hidden; }
+    .meter-bar { height: 100%; border-radius: 2px; transition: width 0.3s var(--ease-out); }
+
+    .dist-foot {
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px solid var(--line-subtle);
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.69rem;
+      color: var(--ink-secondary);
+    }
+    .dist-foot strong { color: var(--accent-soft); }
+
+    /* Stage */
+    .stage-wrap {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-canvas);
+      position: relative;
+    }
+
+    .stage-bar {
+      height: 36px;
+      padding: 0 16px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--line-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.73rem;
+      color: var(--ink-secondary);
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .pager { display: flex; align-items: center; gap: 6px; }
+    .pager button { padding: 3px 8px; font-size: 0.71rem; }
+
+    .stage-scroll {
+      flex: 1;
+      overflow: auto;
+      padding: 16px 20px;
+      position: relative;
+    }
+
+    /* Visual Update Banner Strip */
+    .update-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 12px;
+    }
+
+    .ver-banner {
+      flex: 1;
+      min-width: 190px;
+      background: var(--bg-surface);
+      border: 1px solid var(--line-subtle);
+      border-left: 3px solid var(--line-strong);
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      cursor: pointer;
+      transition: border-color 0.16s var(--ease-out), transform 0.16s var(--ease-out);
+    }
+
+    .ver-banner:hover { transform: translateY(-1px); border-color: var(--line-strong); }
+    .ver-banner.current { border-left-color: var(--accent); background: var(--accent-wash); }
+    .ver-banner .v-tag { font-size: 0.65rem; font-weight: 800; color: var(--accent-soft); text-transform: uppercase; }
+    .ver-banner .v-title { font-size: 0.75rem; font-weight: 700; color: var(--ink-primary); }
+    .ver-banner .v-desc { font-size: 0.67rem; color: var(--ink-secondary); }
+
+    /* Legacy Go-Back Banner inside Stage */
+    .legacy-go-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 14px;
+      margin-bottom: 14px;
+      border-radius: 7px;
+      background: linear-gradient(90deg, rgba(255, 106, 0, 0.14), rgba(18, 20, 25, 0.95));
+      border: 1px solid rgba(255, 106, 0, 0.45);
+      font-size: 0.74rem;
+    }
+
+    .legacy-go-banner strong { color: var(--accent-soft); }
+    .legacy-go-banner span { color: var(--ink-secondary); }
+
+    .compute-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px 15px;
+      margin-bottom: 14px;
+      animation: panelIn 0.2s var(--ease-out);
+    }
+
+    .progress-rail {
+      margin-top: 7px;
+      height: 6px;
+      background: var(--bg-card);
+      border-radius: 3px;
+      overflow: hidden;
+      border: 1px solid var(--line-subtle);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 10%;
+      background: var(--accent);
+      transition: width 0.25s var(--ease-out);
+    }
+
+    #stream-box {
+      font-size: 0.94rem;
+      line-height: 1.85;
+      word-break: break-all;
+      letter-spacing: 0.07em;
+      color: #d8dde6;
+    }
+
+    .pi-dot { color: var(--accent); font-weight: 800; }
+
+    .hit {
+      background: var(--accent);
+      color: #060608;
+      font-weight: 800;
+      border-radius: 2px;
+      padding: 0 2px;
+    }
+
+    .hit.focus-hit {
+      background: #ffffff;
+      color: #060608;
+      outline: 2px solid var(--accent);
+      box-shadow: 0 0 12px var(--accent-ring);
+    }
+
+    .playing-unit {
+      background: rgba(255, 143, 61, 0.26);
+      color: var(--synth-hi);
+      border-bottom: 2px solid var(--accent);
+      border-radius: 2px;
+      padding: 0 2px;
+      font-weight: 800;
+      animation: pulseRing 0.45s ease-out;
+    }
+
+    #visual-box {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      animation: panelIn 0.2s var(--ease-out);
+    }
+
+    .visual-layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 18px; }
+    .canvas-pane { display: flex; flex-direction: column; gap: 9px; }
+    .palette-row { display: flex; flex-wrap: wrap; gap: 5px; }
+
+    .pal-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--line-subtle);
+      border-radius: 4px;
+      font-size: 0.7rem;
+    }
+
+    .pal-sq { width: 10px; height: 10px; border-radius: 2px; }
+
+    canvas#pi-canvas {
+      border: 1px solid var(--line-strong);
+      border-radius: 5px;
+      image-rendering: pixelated;
+      background: #000;
+      cursor: crosshair;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+    }
+
+    .stamp-dock {
+      width: 286px;
+      background: var(--bg-surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+
+    .stamp-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--line-subtle);
+      padding-bottom: 7px;
+    }
+
+    .stamp-head h2 {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-soft);
+    }
+
+    .stamp-note { font-size: 0.69rem; color: var(--ink-secondary); line-height: 1.4; }
+
+    .matrix-5x5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      padding: 7px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--line-subtle);
+      border-radius: 6px;
+    }
+
+    .m-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 4px;
+      border: 1px solid var(--line-strong);
+      display: grid;
+      place-items: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0;
+      cursor: pointer;
+      transition: transform 0.1s var(--ease-spring), border-color 0.12s var(--ease-out);
+    }
+
+    .m-cell:hover { transform: scale(1.06); border-color: var(--accent); }
+
+    .m-cell.is-any {
+      background-image: repeating-linear-gradient(
+        45deg,
+        rgba(255, 106, 0, 0.15),
+        rgba(255, 106, 0, 0.15) 4px,
+        rgba(255, 255, 255, 0.04) 4px,
+        rgba(255, 255, 255, 0.04) 8px
+      ) !important;
+      color: var(--accent-soft) !important;
+      border-style: dashed;
+      border-color: rgba(255, 106, 0, 0.65);
+    }
+
+    .stamp-spec {
+      background: var(--bg-canvas);
+      border: 1px solid var(--line-subtle);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 0.69rem;
+      color: var(--ink-secondary);
+      line-height: 1.42;
+      word-break: break-all;
+    }
+
+    .stamp-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .stamp-btns .span-2 { grid-column: span 2; }
+
+    /* Welcome Modal & Drawers */
+    .welcome-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 4, 6, 0.84);
+      backdrop-filter: blur(4px);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .welcome-backdrop.open { display: flex; animation: panelIn 0.22s var(--ease-out); }
+
+    .welcome-modal {
+      width: min(530px, 96vw);
+      background: var(--bg-surface);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 20px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 28px var(--accent-wash);
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .welcome-tag {
+      display: inline-block;
+      font-size: 0.67rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-soft);
+      background: var(--accent-wash);
+      border: 1px solid rgba(255, 106, 0, 0.35);
+      padding: 3px 8px;
+      border-radius: 4px;
+      align-self: flex-start;
+    }
+
+    .welcome-modal h2 { margin: 0; font-size: 1.04rem; font-weight: 800; }
+    .welcome-modal p { margin: 0; font-size: 0.79rem; color: var(--ink-secondary); line-height: 1.55; }
+
+    .welcome-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+      padding-top: 8px;
+      border-top: 1px solid var(--line-subtle);
+    }
+
+    .drawer {
+      position: fixed;
+      top: 52px;
+      right: 0;
+      bottom: 28px;
+      width: min(560px, 96vw);
+      background: var(--bg-surface);
+      border-left: 1px solid var(--line-strong);
+      box-shadow: -16px 0 40px rgba(0, 0, 0, 0.78);
+      z-index: 45;
+      display: none;
+      flex-direction: column;
+      animation: panelIn 0.2s var(--ease-out);
+    }
+    .drawer.open { display: flex; }
+    .drawer-wide { width: min(940px, 96vw); }
+
+    .drawer-top {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--line-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card);
+    }
+    .drawer-top h3 { margin: 0; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-soft); }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .log-banner-card {
+      background: var(--bg-card);
+      border: 1px solid var(--line-subtle);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: 11px 13px;
+    }
+
+    .log-banner-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent-soft);
+    }
+
+    .log-banner-card ul {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 0.75rem;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+
+    iframe#legacy-frame { width: 100%; height: 100%; border: none; background: #050506; }
+
+    .statusbar {
+      padding: 0 18px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--line-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+      z-index: 25;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      .sidebar { max-height: 40vh; border-right: none; border-bottom: 1px solid var(--line-subtle); }
+      .brand-meta, .metrics-strip { display: none; }
+      .stamp-dock { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="red-vignette" id="red-vignette"></div>
+
+<div class="welcome-backdrop open" id="welcome-backdrop">
+  <div class="welcome-modal">
+    <span class="welcome-tag mono">Dive Deeper into Pi</span>
+    <h2>Welcome to the updated Pi Pattern Searching Repo. Before you enter into the madness, we need one confirmation; stay in this version or revert to the legacy model? (you can always switch between both as much as you want at any given time)</h2>
+    <p>
+      v6.0 adds visual-match highlighting &amp; auto-scroll, live synth note tracking + follow scroll,
+      expanded synth waveforms/scales, custom 0–9 colors and black/white rules, and smarter expected-position math.
+      Want to open <strong>Legacy v3</strong> right now? You can jump back anytime.
+    </p>
+    <div class="welcome-actions">
+      <button id="welcome-legacy-btn">Go Back to Legacy Version</button>
+      <button id="welcome-enter-btn" class="btn-accent">Enter Updated Pi Build</button>
+    </div>
+  </div>
+</div>
+
+<div class="app-shell" id="app-shell">
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand-mark">&pi;</div>
+      <div class="brand-title">Pi Pattern Finder</div>
+      <div class="brand-meta mono">(v6) Binary Splitting [OPTIMIZED] System</div>
+    </div>
+
+    <div class="metrics-strip mono">
+      <div class="metric-cell active-accent">
+        <span class="led" id="led-dot"></span>
+        <span>DIGITS:</span>
+        <strong id="metric-digits">0</strong>
+      </div>
+      <div class="metric-cell">
+        <span>TIME:</span>
+        <strong id="metric-time">0.00s</strong>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <button id="legacy-btn" title="Open Legacy v3 build">Legacy v3</button>
+      <button id="changelog-btn" title="View version banners & update log">Update Logs</button>
+      <button id="more-btn" class="btn-accent" disabled>+1M Digits</button>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <aside class="sidebar">
+      <div>
+        <div class="group-label"><span>Lens &amp; Encoding</span><span>[1–5]</span></div>
+        <div class="mode-list" id="mode-list">
+          <button class="mode-item is-selected" data-mode="digits">
+            <div class="mode-item-main">
+              <span class="mode-item-name">Decimal Stream</span>
+              <span class="mode-item-sub">Base-10 expansion after 3.</span>
+            </div>
+            <span class="mode-kbd mono">1</span>
+          </button>
+          <button class="mode-item" data-mode="alpha26">
+            <div class="mode-item-main">
+              <span class="mode-item-name">Modulo-26 Alphabet</span>
+              <span class="mode-item-sub">2-digit pairs &rarr; A–Z looping</span>
+            </div>
+            <span class="mode-kbd mono">2</span>
+          </button>
+          <button class="mode-item" data-mode="ascii">
+            <div class="mode-item-main">
+              <span class="mode-item-name">ASCII Triplets</span>
+              <span class="mode-item-sub">3-digit codes &rarr; 032–126</span>
+            </div>
+            <span class="mode-kbd mono">3</span>
+          </button>
+          <button class="mode-item" data-mode="color10">
+            <div class="mode-item-main">
+              <span class="mode-item-name">10-Color Matrix</span>
+              <span class="mode-item-sub">Digits 0–9 mapped to custom hues</span>
+            </div>
+            <span class="mode-kbd mono">4</span>
+          </button>
+          <button class="mode-item" data-mode="binary">
+            <div class="mode-item-main">
+              <span class="mode-item-name">Custom B&amp;W Matrix</span>
+              <span class="mode-item-sub">Configurable black/white digits</span>
+            </div>
+            <span class="mode-kbd mono">5</span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="group-label"><span>Smart Search &amp; Pattern Lab</span></div>
+        <div class="search-row">
+          <input type="text" id="q-input" placeholder="Digits, letters, or ASCII..." />
+          <button id="q-run" class="btn-accent">Find</button>
+        </div>
+        <label class="smart-toggle">
+          <span>Smart auto-switch lens</span>
+          <input type="checkbox" id="smart-mode-chk" checked />
+        </label>
+        <div class="pattern-tools">
+          <button id="pat-pal" title="Find numeric palindromes in stream">Palindromes</button>
+          <button id="pat-rep" title="Find 4+ identical consecutive digits">4x Repeats</button>
+          <button id="pat-asc" title="Find ascending runs like 1234">Asc Runs</button>
+        </div>
+
+        <div class="intel-card mono" id="intel-card">
+          <div class="intel-head">
+            <span id="intel-status" style="color:var(--accent-soft);">MATCH TELEMETRY</span>
+            <div class="match-steps" id="match-steps">
+              <button id="step-prev" title="Previous match">&uarr;</button>
+              <button id="step-next" title="Next match">&darr;</button>
+            </div>
+          </div>
+          <div id="intel-loc" style="color:var(--ink-primary);"></div>
+          <div id="intel-prob" style="color:var(--ink-secondary);"></div>
+        </div>
+
+        <div class="preset-row">
+          <span class="preset-tag" data-q="999999">999999</span>
+          <span class="preset-tag" data-q="123456">123456</span>
+          <span class="preset-tag" data-q="PI">PI</span>
+          <span class="preset-tag" data-q="MARS">MARS</span>
+          <span class="preset-tag" data-q="77777777">77777777</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="group-label"><span>Harmonic Synth Engine</span><span class="mono">WEB AUDIO</span></div>
+        <div class="synth-card">
+          <div class="synth-top">
+            <button id="synth-toggle">Play Synth</button>
+            <span class="note-badge mono" id="note-badge">WAITING --</span>
+          </div>
+          <div class="synth-grid2">
+            <select id="synth-wave" title="Oscillator timbre">
+              <option value="triangle">Triangle</option>
+              <option value="sine">Pure Sine</option>
+              <option value="sawtooth">Warm Saw</option>
+            </select>
+            <select id="synth-scale" title="Musical scale">
+              <option value="penta">D Pentatonic</option>
+              <option value="lydian">C Lydian</option>
+              <option value="minor">A Minor</option>
+            </select>
+          </div>
+          <div class="synth-slider-row mono">
+            <span>RATE</span>
+            <input type="range" id="synth-bpm" min="90" max="460" value="220" />
+            <span id="bpm-val">220/m</span>
+          </div>
+          <div class="synth-slider-row mono">
+            <span>VOL</span>
+            <input type="range" id="synth-vol" min="5" max="100" value="45" />
+            <span id="vol-val">45%</span>
+          </div>
+          <label class="smart-toggle" style="margin-top:0;padding:4px 6px;">
+            <span>Highlight &amp; auto-scroll note</span>
+            <input type="checkbox" id="synth-follow-chk" checked />
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <div class="group-label"><span>Colors &amp; B&amp;W Mapping</span><span class="mono">CUSTOM</span></div>
+        <div class="custom-card">
+          <div class="color-swatches-grid" id="color-pickers"></div>
+          <div class="group-label" style="margin-bottom:2px;"><span>Click Digit to Flip White / Black</span></div>
+          <div class="bw-pills mono" id="bw-pills"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="group-label"><span>Grid Geometry</span></div>
+        <div class="search-row" style="margin-bottom:6px;">
+          <input type="number" id="grid-cols" value="160" min="16" max="640" title="Grid width in cells" />
+          <input type="number" id="grid-zoom" value="4" min="1" max="12" title="Pixel scale" />
+        </div>
+        <button id="cluster-toggle" style="width:100%;">Detect 3&times;3 Solid Blocks</button>
+      </div>
+
+      <div>
+        <div class="group-label"><span>Digit Frequency</span><span class="mono">0–9</span></div>
+        <div class="dist-panel mono" id="dist-panel"></div>
+      </div>
+    </aside>
+
+    <main class="stage-wrap">
+      <div class="stage-bar">
+        <span id="stage-info" class="mono">Booting precision BigInt worker...</span>
+        <div class="pager mono">
+          <button id="win-prev">&larr;</button>
+          <span id="win-range">0 – 25,000</span>
+          <button id="win-next">&rarr;</button>
+        </div>
+      </div>
+
+      <div class="stage-scroll" id="stage-scroll">
+        <div class="update-strip" id="update-strip">
+          <div class="ver-banner current" data-open-log="true">
+            <span class="v-tag mono">(v6.0) CURRENT BUILD</span>
+            <span class="v-title">Synth Follow, Custom B&amp;W &amp; Smart Est.</span>
+            <span class="v-desc">Visual match scroll, live note follow &amp; custom hues.</span>
+          </div>
+          <div class="ver-banner" data-open-log="true">
+            <span class="v-tag mono">(v5.0) DEV-SAVE</span>
+            <span class="v-title">Harmonic Synth + Red Buzzer</span>
+            <span class="v-desc">Web Audio notes, decimal index &amp; miss shake.</span>
+          </div>
+          <div class="ver-banner" data-open-legacy="true">
+            <span class="v-tag mono">(v3.0) LEGACY BUILD</span>
+            <span class="v-title">Revert to Legacy Build</span>
+            <span class="v-desc">Click to launch the previous snapshot.</span>
+          </div>
+        </div>
+
+        <div class="legacy-go-banner">
+          <div>
+            <strong>WHAT TRULY CHANGED?</strong>
+            <span>Want to see what TRULY changed over the gap? Revert back to the old version and compare it yourself!</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0;">
+            <button id="banner-legacy-btn" class="btn-accent">Run Legacy Version</button>
+          </div>
+        </div>
+
+        <div class="compute-card" id="compute-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.82rem;">
+            <strong style="color:var(--accent-soft);" id="compute-heading">Synthesizing 1,000,000 digits of &pi;...</strong>
+            <span class="mono" style="font-size:0.74rem;color:var(--ink-secondary);" id="compute-sub">Binary splitting active</span>
+          </div>
+          <div class="progress-rail">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+        </div>
+
+        <div id="stream-box" class="mono"></div>
+
+        <div id="visual-box">
+          <div class="palette-row mono" id="palette-row"></div>
+          <div class="visual-layout">
+            <div class="canvas-pane">
+              <canvas id="pi-canvas"></canvas>
+            </div>
+
+            <div class="stamp-dock">
+              <div class="stamp-head">
+                <h2>5&times;5 Visual Searcher</h2>
+                <span id="stamp-mode-badge" class="mono" style="font-size:0.67rem;color:var(--ink-secondary);">BINARY</span>
+              </div>
+              <div class="stamp-note" id="stamp-note">
+                Cycle: <strong>White</strong> &rarr; <strong>Black</strong> &rarr; <strong>Transparent (Any)</strong>.
+              </div>
+              <div class="matrix-5x5" id="matrix-5x5"></div>
+              <div class="stamp-spec mono" id="stamp-spec">Active pixels: 0/25</div>
+              <div class="stamp-btns">
+                <button id="stamp-find" class="btn-accent span-2">Find &amp; Scroll to Visual</button>
+                <button id="stamp-rand">Seed Random</button>
+                <button id="stamp-clear">Reset Mask</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <footer class="statusbar mono">
+    <span>GITHUB PAGES STATIC SEARCH MODEL &bull; THROTTLED LOW-LAG RENDER</span>
+    <span id="cursor-readout">READY</span>
+  </footer>
+</div>
+
+<section class="drawer" id="log-drawer">
+  <div class="drawer-top">
+    <h3>Version Banners &amp; Release Log</h3>
+    <button id="close-log-btn">Close</button>
+  </div>
+  <div class="drawer-body">
+    <div class="log-banner-card">
+      <div class="log-banner-head"><span>(v6.0) Visual Scroll, Synth Follow &amp; Customizers</span><span class="mono">MAIN</span></div>
+      <ul>
+        <li>Visual 5&times;5 search now highlights matched regions and smoothly scrolls the canvas stage directly to the hit.</li>
+        <li>Harmonic synth highlights the exact active digit/character being played and scrolls with it.</li>
+        <li>Added custom <code>0–9</code> color pickers, clickable white/black digit assignment, wave/scale/volume controls, and pattern presets (Palindromes, 4x Repeats, Ascending Runs).</li>
+        <li>Upgraded expected-hit estimation using sample-space adjustment (<code>N</code> trials / overlapping window probability) rather than a naive constant.</li>
+      </ul>
+    </div>
+    <div class="log-banner-card">
+      <div class="log-banner-head"><span>(v5.0) — Harmonic Synth, Red Buzzer &amp; Legacy Gate</span><span class="mono">DEV</span></div>
+      <ul>
+        <li>Added Web Audio notes, exact decimal index after <code>3.</code>, occurrence odds, red buzzer shake + vignette on misses, and startup Legacy selector.</li>
+      </ul>
+    </div>
+    <div class="log-banner-card">
+      <div class="log-banner-head"><span>(v3.0) Chudnovsky Binary Splitting Core</span><span class="mono">ORIGINAL</span></div>
+      <ul>
+        <li>Fast BigInt binary splitting for 1,000,000+ digits with windowed rendering.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="drawer drawer-wide" id="legacy-drawer">
+  <div class="drawer-top">
+    <h3>Legacy v3 Sandbox (Previous Build)</h3>
+    <button id="close-legacy-btn">Close</button>
+  </div>
+  <div class="drawer-body" style="padding:0;overflow:hidden;">
+    <iframe id="legacy-frame" sandbox="allow-scripts allow-same-origin"></iframe>
+  </div>
+</section>
+
+<script>
+  const LEGACY_V3_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pi Studio Pro v3 (Legacy)</title>
+  <style>
+    body{margin:0;background:#050506;color:#f4f5f7;font-family:"Aptos","Segoe UI",system-ui,sans-serif;padding:24px;}
+    .bar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #23262f;padding-bottom:14px;margin-bottom:18px;}
+    .accent{color:#ff6b00;font-weight:700;}
+    .out{font-family:ui-monospace,Consolas,monospace;line-height:1.7;word-break:break-all;background:#0c0d10;border:1px solid #23262f;padding:16px;border-radius:8px;}
+    input,button{background:#14161b;color:#f4f5f7;border:1px solid #23262f;border-radius:6px;padding:7px 12px;font-family:inherit;}
+    button{background:#ff6b00;color:#050506;font-weight:700;border-color:#ff6b00;cursor:pointer;}
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <div><span class="accent">&pi; STUDIO PRO v3.0</span> <span style="color:#8e95a5;font-size:0.85rem;">(Legacy Snapshot)</span></div>
+    <div>
+      <input id="lq" placeholder="Find digits..." />
+      <button id="lbtn">Search</button>
+    </div>
+  </div>
+  <div id="lstatus" style="color:#8e95a5;font-size:0.85rem;margin-bottom:12px;">Computing initial 250,000 digits via Chudnovsky...</div>
+  <div id="lout" class="out"></div>
+  <script>
+    const C=640320n,C3=(C*C*C)/24n;
+    function bs(a,b){
+      if(b-a===1n){
+        const P=a===0n?1n:(6n*a-5n)*(2n*a-1n)*(6n*a-1n);
+        const Q=a===0n?1n:a*a*a*C3;
+        let T=P*(13591409n+545140134n*a);
+        if(a&1n)T=-T;
+        return[P,Q,T];
+      }
+      const m=(a+b)>>1n,[Pa,Qa,Ta]=bs(a,m),[Pb,Qb,Tb]=bs(m,b);
+      return[Pa*Pb,Qa*Qb,Qb*Ta+Pa*Tb];
+    }
+    function isqrt(n){
+      if(n<2n)return n;
+      let x=1n<<BigInt((n.toString(2).length+1)>>1);
+      while(true){const y=(x+n/x)>>1n;if(y>=x)return x;x=y;}
+    }
+    setTimeout(()=>{
+      const d=250000,[P,Q,T]=bs(0n,BigInt(Math.ceil(d/14.181647)+2));
+      const sc=10n**BigInt(d+10),pi=(Q*426880n*isqrt(10005n*sc*sc))/T;
+      const s=pi.toString().slice(0,d+1);
+      document.getElementById("lstatus").textContent="Loaded "+d.toLocaleString()+" digits (v3 Legacy)";
+      function paint(q){
+        const slice=s.slice(0,15000);
+        if(!q){document.getElementById("lout").innerHTML="<span class='accent'>3.</span>"+slice.slice(1);return;}
+        const idx=slice.indexOf(q);
+        document.getElementById("lstatus").textContent=idx>=0?"First match at index "+idx:"No match in preview window";
+        document.getElementById("lout").innerHTML=slice.split(q).join("<mark style='background:#ff6b00;color:#050506'>"+q+"</mark>");
+      }
+      paint("");
+      document.getElementById("lbtn").onclick=()=>paint(document.getElementById("lq").value.trim());
+    },20);
+  <\/script>
+</body>
+</html>`;
+
+  const workerSrc = `
+    const C = 640320n;
+    const C3_24 = (C * C * C) / 24n;
+
+    function bs(a, b) {
+      if (b - a === 1n) {
+        const P = a === 0n ? 1n : (6n * a - 5n) * (2n * a - 1n) * (6n * a - 1n);
+        const Q = a === 0n ? 1n : a * a * a * C3_24;
+        let T = P * (13591409n + 545140134n * a);
+        if ((a & 1n) === 1n) T = -T;
+        return [P, Q, T];
+      }
+      const m = (a + b) >> 1n;
+      const [Pa, Qa, Ta] = bs(a, m);
+      const [Pmb, Qmb, Tmb] = bs(m, b);
+      return [Pa * Pmb, Qa * Qmb, Qmb * Ta + Pa * Tmb];
+    }
+
+    function isqrt(n) {
+      if (n < 2n) return n;
+      let x = 1n << BigInt((n.toString(2).length + 1) >> 1);
+      while (true) {
+        const y = (x + n / x) >> 1n;
+        if (y >= x) return x;
+        x = y;
+      }
+    }
+
+    self.onmessage = (e) => {
+      if (e.data.cmd !== "run") return;
+      const digits = e.data.digits;
+      const t0 = performance.now();
+      const terms = BigInt(Math.ceil(digits / 14.181647462725477)) + 2n;
+      self.postMessage({ type: "prog", pct: 30, text: "Splitting Chudnovsky series..." });
+
+      const [P, Q, T] = bs(0n, terms);
+      self.postMessage({ type: "prog", pct: 75, text: "Extracting decimal expansion..." });
+
+      const scale = 10n ** BigInt(digits + 10);
+      const piStr = ((Q * 426880n * isqrt(10005n * scale * scale)) / T).toString().slice(0, digits + 1);
+      const sec = ((performance.now() - t0) / 1000).toFixed(2);
+
+      self.postMessage({ type: "ready", digits: piStr, sec });
+    };
+  `;
+
+  const engine = new Worker(URL.createObjectURL(new Blob([workerSrc], { type: "application/javascript" })));
+
+  let piData = "";
+  let alphaMap = "";
+  let asciiMap = "";
+  let freq = new Array(10).fill(0);
+
+  let mode = "digits";
+  let offset = 0;
+  const PAGE = 25000;
+
+  let queryText = "";
+  let hits = [];
+  let hitCursor = -1;
+  let maskHits = [];
+  let maskCursor = -1;
+  let detectBlocks = false;
+  let goalDigits = 1000000;
+
+  // null = transparent wildcard (ANY); in binary: 1 = white-mapped digit, 0 = black-mapped digit; in color10: 0..9
+  let maskCells = new Array(25).fill(null);
+
+  let customColors = [
+    "#090a0e", "#ff6a00", "#ff9642", "#facc15", "#22c55e",
+    "#06b6d4", "#3b82f6", "#a855f7", "#f43f5e", "#f8fafc"
+  ];
+
+  // true = mapped to White side, false = mapped to Black side (default: 0-4 black, 5-9 white)
+  let digitIsWhite = [false, false, false, false, false, true, true, true, true, true];
+
+  const SCALES = {
+    penta: [146.83, 185.00, 220.00, 246.94, 293.66, 329.63, 369.99, 440.00, 493.88, 587.33],
+    lydian: [130.81, 146.83, 164.81, 185.00, 196.00, 220.00, 246.94, 261.63, 293.66, 329.63],
+    minor: [220.00, 246.94, 261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25]
+  };
+  const NOTE_NAMES = ["C", "D", "E", "F", "G", "A", "B", "D+", "E+", "G+"];
+
+  const appShell = document.getElementById("app-shell");
+  const redVignette = document.getElementById("red-vignette");
+  const welcomeBackdrop = document.getElementById("welcome-backdrop");
+  const welcomeEnterBtn = document.getElementById("welcome-enter-btn");
+  const welcomeLegacyBtn = document.getElementById("welcome-legacy-btn");
+  const bannerLegacyBtn = document.getElementById("banner-legacy-btn");
+
+  const ledDot = document.getElementById("led-dot");
+  const metricDigits = document.getElementById("metric-digits");
+  const metricTime = document.getElementById("metric-time");
+  const moreBtn = document.getElementById("more-btn");
+  const legacyBtn = document.getElementById("legacy-btn");
+  const changelogBtn = document.getElementById("changelog-btn");
+  const logDrawer = document.getElementById("log-drawer");
+  const legacyDrawer = document.getElementById("legacy-drawer");
+  const legacyFrame = document.getElementById("legacy-frame");
+  const closeLogBtn = document.getElementById("close-log-btn");
+  const closeLegacyBtn = document.getElementById("close-legacy-btn");
+
+  const modeItems = document.querySelectorAll(".mode-item");
+  const qInput = document.getElementById("q-input");
+  const qRun = document.getElementById("q-run");
+  const smartModeChk = document.getElementById("smart-mode-chk");
+  const patPalBtn = document.getElementById("pat-pal");
+  const patRepBtn = document.getElementById("pat-rep");
+  const patAscBtn = document.getElementById("pat-asc");
+
+  const intelCard = document.getElementById("intel-card");
+  const intelStatus = document.getElementById("intel-status");
+  const matchSteps = document.getElementById("match-steps");
+  const intelLoc = document.getElementById("intel-loc");
+  const intelProb = document.getElementById("intel-prob");
+  const stepPrev = document.getElementById("step-prev");
+  const stepNext = document.getElementById("step-next");
+  const presetTags = document.querySelectorAll(".preset-tag");
+
+  const synthToggle = document.getElementById("synth-toggle");
+  const noteBadge = document.getElementById("note-badge");
+  const synthWave = document.getElementById("synth-wave");
+  const synthScale = document.getElementById("synth-scale");
+  const synthBpm = document.getElementById("synth-bpm");
+  const bpmVal = document.getElementById("bpm-val");
+  const synthVol = document.getElementById("synth-vol");
+  const volVal = document.getElementById("vol-val");
+  const synthFollowChk = document.getElementById("synth-follow-chk");
+
+  const colorPickersEl = document.getElementById("color-pickers");
+  const bwPillsEl = document.getElementById("bw-pills");
+
+  const gridColsInput = document.getElementById("grid-cols");
+  const gridZoomInput = document.getElementById("grid-zoom");
+  const clusterToggle = document.getElementById("cluster-toggle");
+  const distPanel = document.getElementById("dist-panel");
+
+  const stageInfo = document.getElementById("stage-info");
+  const winRange = document.getElementById("win-range");
+  const winPrev = document.getElementById("win-prev");
+  const winNext = document.getElementById("win-next");
+  const stageScroll = document.getElementById("stage-scroll");
+
+  const computeCard = document.getElementById("compute-card");
+  const computeHeading = document.getElementById("compute-heading");
+  const computeSub = document.getElementById("compute-sub");
+  const progressFill = document.getElementById("progress-fill");
+
+  const streamBox = document.getElementById("stream-box");
+  const visualBox = document.getElementById("visual-box");
+  const paletteRow = document.getElementById("palette-row");
+  const piCanvas = document.getElementById("pi-canvas");
+  const pCtx = piCanvas.getContext("2d");
+  const cursorReadout = document.getElementById("cursor-readout");
+
+  const matrix5x5El = document.getElementById("matrix-5x5");
+  const stampModeBadge = document.getElementById("stamp-mode-badge");
+  const stampNote = document.getElementById("stamp-note");
+  const stampSpec = document.getElementById("stamp-spec");
+  const stampFindBtn = document.getElementById("stamp-find");
+  const stampRandBtn = document.getElementById("stamp-rand");
+  const stampClearBtn = document.getElementById("stamp-clear");
+
+  // --- CUSTOMIZERS: 0-9 COLORS & B&W CORRESPONDENCE ---
+  function buildCustomizers() {
+    colorPickersEl.innerHTML = "";
+    bwPillsEl.innerHTML = "";
+
+    for (let d = 0; d <= 9; d++) {
+      const wrap = document.createElement("div");
+      wrap.className = "color-pick-item";
+      const inp = document.createElement("input");
+      inp.type = "color";
+      inp.value = customColors[d];
+      inp.title = `Color for digit ${d}`;
+      inp.addEventListener("input", () => {
+        customColors[d] = inp.value;
+        refreshDistribution(piData);
+        render();
+      });
+      const lbl = document.createElement("span");
+      lbl.textContent = String(d);
+      wrap.appendChild(inp);
+      wrap.appendChild(lbl);
+      colorPickersEl.appendChild(wrap);
+
+      const pill = document.createElement("button");
+      pill.type = "button";
+      pill.className = `bw-pill ${digitIsWhite[d] ? "white-side" : "black-side"}`;
+      pill.textContent = `${d}:${digitIsWhite[d] ? "W" : "B"}`;
+      pill.title = `Toggle digit ${d} between White and Black`;
+      pill.addEventListener("click", () => {
+        digitIsWhite[d] = !digitIsWhite[d];
+        buildCustomizers();
+        refreshDistribution(piData);
+        render();
+      });
+      bwPillsEl.appendChild(pill);
+    }
+  }
+
+  // --- SYNTH ENGINE WITH ACTIVE DIGIT HIGHLIGHT & FOLLOW SCROLL ---
+  let audioCtx = null;
+  let synthTimer = null;
+  let synthPos = 1;
+  let synthPlaying = false;
+  let lastRenderTime = 0;
+
+  function playNoteForDigit(d, pos) {
+    const scaleArr = SCALES[synthScale.value] || SCALES.penta;
+    const freqHz = scaleArr[d] || 220;
+    const volScale = (parseInt(synthVol.value, 10) || 45) / 100;
+    noteBadge.textContent = `#${pos.toLocaleString()} [${d}:${NOTE_NAMES[d]}]`;
+
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = synthWave.value;
+      osc.frequency.setValueAtTime(freqHz, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.01, 0.14 * volScale), now + 0.014);
+      gain.gain.exponentialRampToValueAtTime(0.0007, now + 0.22);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.23);
+    } catch (_) {}
+
+    if (synthFollowChk.checked && piData) {
+      if (pos < offset || pos >= offset + PAGE) {
+        offset = Math.max(0, Math.floor(pos / 1000) * 1000 - 1500);
+      }
+      const nowMs = performance.now();
+      if (nowMs - lastRenderTime > 95) {
+        lastRenderTime = nowMs;
+        render(pos);
+        requestAnimationFrame(() => {
+          const activeUnit = document.querySelector(".playing-unit");
+          if (activeUnit) activeUnit.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+      }
+    }
+  }
+
+  function startSynth() {
+    stopSynth();
+    const ms = Math.max(105, Math.round(60000 / (parseInt(synthBpm.value, 10) || 220)));
+    synthTimer = setInterval(() => {
+      if (!piData || piData.length < 2) return;
+      if (synthPos >= piData.length) synthPos = 1;
+      const d = piData.charCodeAt(synthPos) - 48;
+      playNoteForDigit(d, synthPos);
+      synthPos++;
+    }, ms);
+  }
+
+  function stopSynth() {
+    if (synthTimer) {
+      clearInterval(synthTimer);
+      synthTimer = null;
+    }
+    noteBadge.textContent = "WAITING --";
+    render(-1);
+  }
+
+  synthToggle.addEventListener("click", () => {
+    synthPlaying = !synthPlaying;
+    synthToggle.textContent = synthPlaying ? "Stop Synth" : "Play Synth";
+    synthToggle.classList.toggle("btn-ghost-active", synthPlaying);
+    if (synthPlaying) startSynth();
+    else stopSynth();
+  });
+
+  synthBpm.addEventListener("input", () => {
+    bpmVal.textContent = `${synthBpm.value}/m`;
+    if (synthPlaying) startSynth();
+  });
+
+  synthVol.addEventListener("input", () => {
+    volVal.textContent = `${synthVol.value}%`;
+  });
+
+  function triggerRedBuzzer() {
+    redVignette.classList.add("active");
+    appShell.classList.remove("buzzer-shake");
+    void appShell.offsetWidth;
+    appShell.classList.add("buzzer-shake");
+    setTimeout(() => redVignette.classList.remove("active"), 500);
+  }
+
+  // Smarter expected-first-hit estimate accounting for N trials (1 - (1 - p)^N -> first hit ~ 1/p, adjusted if sample is finite)
+  function smartExpectedPosition(base, power, totalSampleSize) {
+    if (power <= 0) return "1st position";
+    const log10P = power * Math.log10(base);
+    if (log10P < 9) {
+      const expectedStep = Math.pow(base, power);
+      const est = Math.round(expectedStep);
+      const coverage = totalSampleSize > 0 ? Math.min(99.9, (1 - Math.exp(-totalSampleSize / expectedStep)) * 100) : 0;
+      return `~${est.toLocaleString()}th pos (${coverage.toFixed(1)}% chance within ${totalSampleSize.toLocaleString()} digits)`;
+    }
+    const exp = Math.floor(log10P);
+    const mant = Math.pow(10, log10P - exp);
+    return `~${mant.toFixed(2)} × 10^${exp}th pos (far past current sample)`;
+  }
+
+  function formatOdds(base, power) {
+    if (power <= 0) return "100%";
+    const log10P = power * Math.log10(base);
+    const exp = Math.floor(log10P);
+    if (exp < 6) {
+      const denom = Math.round(Math.pow(base, power));
+      return `1 in ${denom.toLocaleString()} (${((1 / denom) * 100).toFixed(4)}%)`;
+    }
+    return `1 in 10^${exp} (≈ ${Math.pow(10, -log10P).toExponential(2)})`;
+  }
+
+  function indexEncodings(raw) {
+    const aLen = Math.floor((raw.length - 1) / 2);
+    const aArr = new Array(aLen);
+    for (let i = 0; i < aLen; i++) {
+      const p = i * 2 + 1;
+      const v = (raw.charCodeAt(p) - 48) * 10 + (raw.charCodeAt(p + 1) - 48);
+      aArr[i] = String.fromCharCode(65 + (((v === 0 ? 26 : v) - 1) % 26));
+    }
+    alphaMap = aArr.join("");
+
+    const cLen = Math.floor((raw.length - 1) / 3);
+    const cArr = new Array(cLen);
+    for (let i = 0; i < cLen; i++) {
+      const p = i * 3 + 1;
+      const v = (raw.charCodeAt(p) - 48) * 100 + (raw.charCodeAt(p + 1) - 48) * 10 + (raw.charCodeAt(p + 2) - 48);
+      cArr[i] = (v >= 32 && v <= 126) ? String.fromCharCode(v) : "·";
+    }
+    asciiMap = cArr.join("");
+  }
+
+  function refreshDistribution(raw) {
+    if (!raw) return;
+    freq.fill(0);
+    for (let i = 0; i < raw.length; i++) freq[raw.charCodeAt(i) - 48]++;
+    const total = raw.length || 1;
+    let out = "";
+    for (let d = 0; d <= 9; d++) {
+      const pct = ((freq[d] / total) * 100).toFixed(2);
+      const w = Math.min(100, (freq[d] / total) * 100 * 7.5);
+      const col = customColors[d];
+      out += `
+        <div class="dist-line">
+          <span style="color:${col};font-weight:700">${d}</span>
+          <div class="meter"><div class="meter-bar" style="width:${w}%;background:${col}"></div></div>
+          <span style="text-align:right;color:var(--ink-secondary)">${pct}%</span>
+        </div>
+      `;
+    }
+    let whiteCount = 0;
+    for (let d = 0; d <= 9; d++) if (digitIsWhite[d]) whiteCount += freq[d];
+    const wPct = ((whiteCount / total) * 100).toFixed(2);
+    const bPct = (100 - parseFloat(wPct)).toFixed(2);
+    out += `
+      <div class="dist-foot">
+        <span>White: <strong>${wPct}%</strong></span>
+        <span>Black: <strong>${bPct}%</strong></span>
+      </div>
+    `;
+    distPanel.innerHTML = out;
+  }
+
+  function activeBuffer() {
+    if (mode === "alpha26") return alphaMap;
+    if (mode === "ascii") return asciiMap;
+    return piData;
+  }
+
+  function setActiveMode(nextMode) {
+    const wasVisual = mode === "color10" || mode === "binary";
+    mode = nextMode;
+    const isVisual = mode === "color10" || mode === "binary";
+    modeItems.forEach((el) => el.classList.toggle("is-selected", el.dataset.mode === mode));
+    if (wasVisual !== isVisual) {
+      maskCells = new Array(25).fill(null);
+      maskHits = [];
+      maskCursor = -1;
+    }
+    offset = 0;
+  }
+
+  function inferSmartMode(rawQ) {
+    if (/^\d+$/.test(rawQ)) return "digits";
+    if (/^[A-Za-z]+$/.test(rawQ)) return "alpha26";
+    return "ascii";
+  }
+
+  function decimalAfterDotLabel(idxInBuf) {
+    if (mode === "digits") {
+      return idxInBuf === 0 ? "3 (integer part)" : `decimal #${idxInBuf.toLocaleString()} after 3.`;
+    }
+    if (mode === "alpha26") {
+      const s = idxInBuf * 2 + 1;
+      return `decimals #${s.toLocaleString()}–#${(s + 1).toLocaleString()} after 3.`;
+    }
+    const s = idxInBuf * 3 + 1;
+    return `decimals #${s.toLocaleString()}–#${(s + 2).toLocaleString()} after 3.`;
+  }
+
+  function runSmartSearch() {
+    const rawQ = qInput.value.trim();
+    queryText = rawQ;
+    hits = [];
+    hitCursor = -1;
+    maskHits = [];
+    maskCursor = -1;
+
+    if (!rawQ || !piData) {
+      intelCard.classList.remove("open", "miss");
+      render();
+      return;
+    }
+
+    if (smartModeChk.checked) {
+      const suggested = inferSmartMode(rawQ);
+      if (suggested !== mode) setActiveMode(suggested);
+    }
+
+    const buf = activeBuffer();
+    const needle = mode === "alpha26" ? rawQ.toUpperCase() : rawQ;
+    const t0 = performance.now();
+
+    let idx = buf.indexOf(needle);
+    while (idx !== -1) {
+      hits.push(idx);
+      if (hits.length >= 10000) break;
+      idx = buf.indexOf(needle, idx + 1);
+    }
+
+    const dt = (performance.now() - t0).toFixed(1);
+    const base = mode === "digits" ? 10 : (mode === "alpha26" ? 26 : 95);
+    const power = needle.length;
+
+    intelCard.classList.add("open");
+    if (hits.length > 0) {
+      intelCard.classList.remove("miss");
+      matchSteps.style.display = "flex";
+      intelStatus.style.color = "var(--accent-soft)";
+      intelProb.textContent = `Odds: ${formatOdds(base, power)} • ${dt}ms`;
+      focusHit(0);
+      stageInfo.textContent = `Found ${hits.length.toLocaleString()}${hits.length === 10000 ? "+" : ""} matches for "${needle}" (${dt}ms)`;
+    } else {
+      intelCard.classList.add("miss");
+      matchSteps.style.display = "none";
+      intelStatus.style.color = "#f87171";
+      intelStatus.textContent = "ERROR 404: NOT FOUND";
+      intelLoc.textContent = `Est: ${smartExpectedPosition(base, power, buf.length)}`;
+      intelProb.textContent = `Odds: ${formatOdds(base, power)} • ${dt}ms`;
+      triggerRedBuzzer();
+      stageInfo.textContent = `No match for "${needle}" (${dt}ms)`;
+      render();
+    }
+  }
+
+  // Pattern presets: palindromes, 4+ identical repeats, ascending runs
+  function findPatternPreset(kind) {
+    if (!piData || piData.length < 10) return;
+    setActiveMode("digits");
+    const t0 = performance.now();
+    hits = [];
+    hitCursor = -1;
+    maskHits = [];
+    maskCursor = -1;
+    queryText = "";
+
+    const limit = Math.min(piData.length - 6, 400000);
+    for (let i = 1; i < limit; i++) {
+      if (kind === "pal") {
+        const s5 = piData.slice(i, i + 5);
+        if (s5[0] === s5[4] && s5[1] === s5[3] && s5[0] !== s5[1]) {
+          hits.push(i);
+          queryText = s5;
+        }
+      } else if (kind === "rep") {
+        const d = piData[i];
+        if (piData[i + 1] === d && piData[i + 2] === d && piData[i + 3] === d) {
+          hits.push(i);
+          if (!queryText) queryText = d.repeat(4);
+        }
+      } else if (kind === "asc") {
+        const a = piData.charCodeAt(i) - 48;
+        if (
+          piData.charCodeAt(i + 1) - 48 === a + 1 &&
+          piData.charCodeAt(i + 2) - 48 === a + 2 &&
+          piData.charCodeAt(i + 3) - 48 === a + 3
+        ) {
+          hits.push(i);
+          if (!queryText) queryText = `${a}${a + 1}${a + 2}${a + 3}`;
+        }
+      }
+      if (hits.length >= 2500) break;
+    }
+
+    const dt = (performance.now() - t0).toFixed(1);
+    intelCard.classList.add("open");
+    if (hits.length > 0) {
+      intelCard.classList.remove("miss");
+      matchSteps.style.display = "flex";
+      intelStatus.style.color = "var(--accent-soft)";
+      intelProb.textContent = `Pattern scan across ${limit.toLocaleString()} digits • ${dt}ms`;
+      focusHit(0);
+      stageInfo.textContent = `Found ${hits.length.toLocaleString()} pattern hits (${dt}ms)`;
+    } else {
+      intelCard.classList.add("miss");
+      matchSteps.style.display = "none";
+      intelStatus.style.color = "#f87171";
+      intelStatus.textContent = "NO PATTERN HIT";
+      intelLoc.textContent = `Est: ${smartExpectedPosition(10, 5, piData.length)}`;
+      intelProb.textContent = `${dt}ms`;
+      triggerRedBuzzer();
+    }
+  }
+
+  patPalBtn.addEventListener("click", () => findPatternPreset("pal"));
+  patRepBtn.addEventListener("click", () => findPatternPreset("rep"));
+  patAscBtn.addEventListener("click", () => findPatternPreset("asc"));
+
+  function focusHit(i) {
+    if (!hits.length) return;
+    hitCursor = (i + hits.length) % hits.length;
+    const pos = hits[hitCursor];
+    intelStatus.textContent = `HIT ${hitCursor + 1} / ${hits.length}`;
+    intelLoc.textContent = `At ${decimalAfterDotLabel(pos)}`;
+    cursorReadout.textContent = `HIT ${hitCursor + 1}/${hits.length} @ ${decimalAfterDotLabel(pos).toUpperCase()}`;
+
+    offset = Math.max(0, Math.floor(pos / 1000) * 1000 - 2000);
+    render();
+    requestAnimationFrame(() => {
+      const el = document.querySelector("#stream-box .hit.focus-hit") || document.querySelector("#stream-box .hit");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
+
+  // --- 5x5 VISUAL MASK WITH TRANSPARENT CELLS + SCROLL TO MATCH ---
+  function draw5x5Mask() {
+    const isBin = mode !== "color10";
+    stampModeBadge.textContent = isBin ? "Black-White + ANY" : "10-COLOR + ANY";
+    stampNote.innerHTML = isBin
+      ? "Cycle: <strong>White</strong> &rarr; <strong>Black</strong> &rarr; <strong>Transparent (Any)</strong>."
+      : "Cycle: <strong>0–9 Color</strong> &rarr; <strong>Transparent (Any)</strong>.";
+
+    matrix5x5El.innerHTML = "";
+    let activeCount = 0;
+
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        const i = r * 5 + c;
+        const val = maskCells[i];
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "m-cell";
+
+        if (val === null) {
+          cell.classList.add("is-any");
+          cell.textContent = "·";
+        } else {
+          activeCount++;
+          if (isBin) {
+            const isW = val === 1;
+            cell.style.background = isW ? "#f8fafc" : "#08090c";
+            cell.style.color = isW ? "#08090c" : "#ff8f3d";
+            cell.textContent = isW ? "W" : "B";
+          } else {
+            const d = val % 10;
+            cell.style.background = customColors[d];
+            cell.style.color = (d === 0 || d === 6 || d === 7) ? "#f8fafc" : "#08090c";
+            cell.textContent = String(d);
+          }
+        }
+
+        cell.addEventListener("click", () => {
+          if (isBin) {
+            maskCells[i] = maskCells[i] === null ? 1 : (maskCells[i] === 1 ? 0 : null);
+          } else {
+            maskCells[i] = maskCells[i] === null ? 0 : (maskCells[i] < 9 ? maskCells[i] + 1 : null);
+          }
+          draw5x5Mask();
+        });
+
+        matrix5x5El.appendChild(cell);
+      }
+    }
+
+    const base = isBin ? 2 : 10;
+    stampSpec.textContent = activeCount > 0
+      ? `Active cells: ${activeCount}/25 • Odds: ${formatOdds(base, activeCount)}`
+      : "Active cells: 0/25 (click to paint pattern or ANY)";
+  }
+
+  function search5x5Mask() {
+    if (piData.length < 25) return;
+    const activeCount = maskCells.filter((v) => v !== null).length;
+    if (activeCount === 0) {
+      triggerRedBuzzer();
+      stageInfo.textContent = "Activate at least 1 non-transparent pixel in the 5×5 mask.";
+      return;
+    }
+
+    const cols = Math.max(16, Math.min(640, parseInt(gridColsInput.value, 10) || 160));
+    const isBin = mode !== "color10";
+    const maxRows = Math.floor(piData.length / cols);
+    const t0 = performance.now();
+
+    maskHits = [];
+    maskCursor = -1;
+    hits = [];
+    hitCursor = -1;
+    queryText = "";
+    qInput.value = "";
+
+    for (let r = 0; r <= maxRows - 5; r++) {
+      for (let c = 0; c <= cols - 5; c++) {
+        let ok = true;
+        for (let dr = 0; dr < 5 && ok; dr++) {
+          for (let dc = 0; dc < 5; dc++) {
+            const target = maskCells[dr * 5 + dc];
+            if (target === null) continue;
+            const d = piData.charCodeAt((r + dr) * cols + (c + dc)) - 48;
+            const actual = isBin ? (digitIsWhite[d] ? 1 : 0) : d;
+            if (actual !== target) { ok = false; break; }
+          }
+        }
+        if (ok) {
+          maskHits.push({ r, c, off: r * cols + c });
+          if (maskHits.length >= 2500) break;
+        }
+      }
+      if (maskHits.length >= 2500) break;
+    }
+
+    const dt = (performance.now() - t0).toFixed(1);
+    const base = isBin ? 2 : 10;
+    intelCard.classList.add("open");
+
+    if (maskHits.length > 0) {
+      intelCard.classList.remove("miss");
+      matchSteps.style.display = "flex";
+      intelStatus.style.color = "var(--accent-soft)";
+      intelProb.textContent = `Odds: ${formatOdds(base, activeCount)} • ${dt}ms`;
+      focusMaskHit(0);
+      stageInfo.textContent = `Found ${maskHits.length}${maskHits.length === 2500 ? "+" : ""} 5×5 visual hits (${dt}ms)`;
+    } else {
+      intelCard.classList.add("miss");
+      matchSteps.style.display = "none";
+      intelStatus.style.color = "#f87171";
+      intelStatus.textContent = "ERROR 404: NOT FOUND";
+      intelLoc.textContent = `Est: ${smartExpectedPosition(base, activeCount, piData.length)}`;
+      intelProb.textContent = `Odds: ${formatOdds(base, activeCount)} • ${dt}ms`;
+      triggerRedBuzzer();
+      stageInfo.textContent = `No 5×5 visual match found (${dt}ms)`;
+      render();
+    }
+  }
+
+  function focusMaskHit(i) {
+    if (!maskHits.length) return;
+    maskCursor = (i + maskHits.length) % maskHits.length;
+    hitCursor = maskCursor;
+    const m = maskHits[maskCursor];
+    intelStatus.textContent = `VISUAL ${maskCursor + 1} / ${maskHits.length}`;
+    intelLoc.textContent = `At decimal #${m.off.toLocaleString()} after 3. (row ${m.r}, col ${m.c})`;
+    cursorReadout.textContent = `VISUAL ${maskCursor + 1}/${maskHits.length} @ DEC #${m.off.toLocaleString()}`;
+
+    const cols = Math.max(16, Math.min(640, parseInt(gridColsInput.value, 10) || 160));
+    offset = Math.max(0, Math.max(0, m.r - 8) * cols);
+    render();
+
+    requestAnimationFrame(() => {
+      const zoom = Math.max(1, Math.min(12, parseInt(gridZoomInput.value, 10) || 4));
+      const relRow = m.r - Math.floor(offset / cols);
+      const relCol = m.c;
+      stageScroll.scrollTo({
+        top: Math.max(0, relRow * zoom - 80),
+        left: Math.max(0, relCol * zoom - 80),
+        behavior: "smooth"
+      });
+    });
+  }
+
+  function esc(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function render(highlightPos = -1) {
+    if (!piData) return;
+    const buf = activeBuffer();
+    offset = Math.max(0, Math.min(offset, Math.max(0, buf.length - PAGE)));
+    const end = Math.min(buf.length, offset + PAGE);
+    winRange.textContent = `${offset.toLocaleString()} – ${end.toLocaleString()}`;
+
+    if (mode === "color10" || mode === "binary") {
+      streamBox.style.display = "none";
+      visualBox.style.display = "flex";
+      if (mode === "binary") {
+        const wList = [], bList = [];
+        for (let d = 0; d <= 9; d++) (digitIsWhite[d] ? wList : bList).push(d);
+        paletteRow.innerHTML = `
+          <span class="pal-chip"><span class="pal-sq" style="background:#f8fafc"></span>White: ${wList.join(",") || "none"}</span>
+          <span class="pal-chip"><span class="pal-sq" style="background:#08090c;border:1px solid #444"></span>Black: ${bList.join(",") || "none"}</span>
+        `;
+      } else {
+        paletteRow.innerHTML = customColors.map((hex, i) =>
+          `<span class="pal-chip"><span class="pal-sq" style="background:${hex};border:1px solid #444"></span>${i}</span>`
+        ).join("");
+      }
+      draw5x5Mask();
+      paintCanvas(offset, end, highlightPos);
+    } else {
+      visualBox.style.display = "none";
+      streamBox.style.display = "block";
+      paintStream(buf, offset, end, highlightPos);
+    }
+  }
+
+  function fmtPiece(str, isStart, segStart, playIdx) {
+    if (playIdx >= segStart && playIdx < segStart + str.length) {
+      const local = playIdx - segStart;
+      const before = str.slice(0, local);
+      const ch = str[local];
+      const after = str.slice(local + 1);
+      const prefix = (mode === "digits" && isStart && local > 0)
+        ? `<span class="pi-dot">3.</span>${esc(before.slice(1))}`
+        : esc(before);
+      const markCh = (mode === "digits" && isStart && local === 0)
+        ? `<span class="playing-unit">3.${esc(ch)}</span>`
+        : `<span class="playing-unit">${esc(ch)}</span>`;
+      return `${prefix}${markCh}${esc(after)}`;
+    }
+    if (mode === "digits" && isStart && str.length > 1) {
+      return `<span class="pi-dot">3.</span>${esc(str.slice(1))}`;
+    }
+    return esc(str);
+  }
+
+  function paintStream(buf, start, end, playIdx) {
+    const slice = buf.slice(start, end);
+    const needle = mode === "alpha26" ? queryText.toUpperCase() : queryText;
+
+    if (!needle || !hits.length) {
+      streamBox.innerHTML = fmtPiece(slice, start === 0, start, playIdx);
+      return;
+    }
+
+    let html = "";
+    let cur = start;
+    const activePos = hits[hitCursor];
+
+    for (let i = 0; i < hits.length; i++) {
+      const h = hits[i];
+      if (h + needle.length <= start) continue;
+      if (h >= end) break;
+      const s = Math.max(start, h);
+      const e = Math.min(end, h + needle.length);
+      if (s > cur) html += fmtPiece(buf.slice(cur, s), cur === 0, cur, playIdx);
+      html += `<span class="hit ${h === activePos ? "focus-hit" : ""}">${esc(buf.slice(s, e))}</span>`;
+      cur = e;
+    }
+    if (cur < end) html += fmtPiece(buf.slice(cur, end), cur === 0, cur, playIdx);
+    streamBox.innerHTML = html;
+  }
+
+  function paintCanvas(start, end, playIdx) {
+    const cols = Math.max(16, Math.min(640, parseInt(gridColsInput.value, 10) || 160));
+    const zoom = Math.max(1, Math.min(12, parseInt(gridZoomInput.value, 10) || 4));
+    const n = end - start;
+    const rows = Math.ceil(n / cols);
+
+    piCanvas.width = cols * zoom;
+    piCanvas.height = Math.max(1, rows) * zoom;
+
+    for (let i = 0; i < n; i++) {
+      const d = piData.charCodeAt(start + i) - 48;
+      pCtx.fillStyle = mode === "binary" ? (digitIsWhite[d] ? "#f8fafc" : "#08090c") : customColors[d];
+      pCtx.fillRect((i % cols) * zoom, Math.floor(i / cols) * zoom, zoom, zoom);
+    }
+
+    if (playIdx >= start && playIdx < end) {
+      const rel = playIdx - start;
+      pCtx.strokeStyle = "#ff8f3d";
+      pCtx.lineWidth = Math.max(2, zoom * 0.6);
+      pCtx.strokeRect((rel % cols) * zoom, Math.floor(rel / cols) * zoom, zoom, zoom);
+    }
+
+    if (maskHits.length) {
+      const curHit = maskHits[maskCursor];
+      for (let i = 0; i < maskHits.length; i++) {
+        const m = maskHits[i];
+        const rel = m.off - start;
+        if (rel < 0 || rel >= n) continue;
+        const c = rel % cols;
+        const r = Math.floor(rel / cols);
+        if (c + 5 > cols || r + 5 > rows) continue;
+        const isFocus = m === curHit;
+        pCtx.strokeStyle = isFocus ? "#ffffff" : "#ff6a00";
+        pCtx.lineWidth = isFocus ? Math.max(2.5, zoom * 0.7) : Math.max(1.5, zoom * 0.35);
+        pCtx.strokeRect(c * zoom, r * zoom, zoom * 5, zoom * 5);
+      }
+    }
+
+    if (queryText && hits.length && mode === "digits") {
+      const hPos = hits[hitCursor];
+      if (hPos >= start && hPos < end) {
+        pCtx.strokeStyle = "#ff6a00";
+        pCtx.lineWidth = Math.max(2, zoom * 0.5);
+        for (let k = 0; k < queryText.length; k++) {
+          const rel = (hPos - start) + k;
+          if (rel >= n) break;
+          pCtx.strokeRect((rel % cols) * zoom, Math.floor(rel / cols) * zoom, zoom, zoom);
+        }
+      }
+    }
+
+    if (detectBlocks && rows >= 3) {
+      pCtx.strokeStyle = "#ff6a00";
+      pCtx.lineWidth = Math.max(1.5, zoom * 0.4);
+      let found = 0;
+      for (let r = 0; r < rows - 2; r++) {
+        for (let c = 0; c < cols - 2; c++) {
+          const idx = start + r * cols + c;
+          if (idx + 2 * cols + 2 >= end) break;
+          const base = mode === "binary" ? (digitIsWhite[piData.charCodeAt(idx) - 48] ? 1 : 0) : piData.charCodeAt(idx);
+          let same = true;
+          for (let dr = 0; dr < 3 && same; dr++) {
+            for (let dc = 0; dc < 3; dc++) {
+              const cur = mode === "binary" ? (digitIsWhite[piData.charCodeAt(idx + dr * cols + dc) - 48] ? 1 : 0) : piData.charCodeAt(idx + dr * cols + dc);
+              if (cur !== base) { same = false; break; }
+            }
+          }
+          if (same) {
+            found++;
+            pCtx.strokeRect(c * zoom, r * zoom, zoom * 3, zoom * 3);
+          }
+        }
+      }
+      stageInfo.textContent = `Found ${found} uniform 3×3 blocks in window`;
+    }
+  }
+
+  engine.onmessage = (e) => {
+    if (e.data.type === "prog") {
+      progressFill.style.width = `${e.data.pct}%`;
+      computeSub.textContent = e.data.text;
+    } else if (e.data.type === "ready") {
+      piData = e.data.digits;
+      progressFill.style.width = "100%";
+      metricDigits.textContent = (piData.length - 1).toLocaleString();
+      metricTime.textContent = `${e.data.sec}s`;
+      ledDot.classList.add("ok");
+      moreBtn.disabled = false;
+
+      indexEncodings(piData);
+      refreshDistribution(piData);
+      setTimeout(() => { computeCard.style.display = "none"; }, 260);
+      stageInfo.textContent = `${(piData.length - 1).toLocaleString()} decimal places after 3. ready.`;
+
+      if (queryText) runSmartSearch();
+      else render();
+    }
+  };
+
+  function bootEngine(target) {
+    computeCard.style.display = "block";
+    computeHeading.textContent = `Synthesizing ${target.toLocaleString()} digits of π...`;
+    progressFill.style.width = "10%";
+    ledDot.classList.remove("ok");
+    moreBtn.disabled = true;
+    engine.postMessage({ cmd: "run", digits: target });
+  }
+
+  buildCustomizers();
+  bootEngine(goalDigits);
+
+  moreBtn.addEventListener("click", () => {
+    goalDigits += 1000000;
+    bootEngine(goalDigits);
+  });
+
+  modeItems.forEach((item) => {
+    item.addEventListener("click", () => {
+      setActiveMode(item.dataset.mode);
+      if (queryText) runSmartSearch();
+      else render();
+    });
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "SELECT")) return;
+    const keyMap = { "1": "digits", "2": "alpha26", "3": "ascii", "4": "color10", "5": "binary" };
+    if (keyMap[e.key]) {
+      setActiveMode(keyMap[e.key]);
+      if (queryText) runSmartSearch();
+      else render();
+    }
+  });
+
+  qRun.addEventListener("click", runSmartSearch);
+  qInput.addEventListener("keydown", (e) => { if (e.key === "Enter") runSmartSearch(); });
+
+  stepPrev.addEventListener("click", () => {
+    if (maskHits.length && (mode === "color10" || mode === "binary")) focusMaskHit(maskCursor - 1);
+    else focusHit(hitCursor - 1);
+  });
+
+  stepNext.addEventListener("click", () => {
+    if (maskHits.length && (mode === "color10" || mode === "binary")) focusMaskHit(maskCursor + 1);
+    else focusHit(hitCursor + 1);
+  });
+
+  presetTags.forEach((tag) => {
+    tag.addEventListener("click", () => {
+      qInput.value = tag.dataset.q;
+      runSmartSearch();
+    });
+  });
+
+  winPrev.addEventListener("click", () => { offset = Math.max(0, offset - PAGE); render(); });
+  winNext.addEventListener("click", () => {
+    if (offset + PAGE < activeBuffer().length) { offset += PAGE; render(); }
+  });
+
+  gridColsInput.addEventListener("change", () => {
+    if (maskHits.length) search5x5Mask();
+    else render();
+  });
+  gridZoomInput.addEventListener("change", render);
+
+  clusterToggle.addEventListener("click", () => {
+    detectBlocks = !detectBlocks;
+    clusterToggle.classList.toggle("btn-ghost-active", detectBlocks);
+    if (mode !== "color10" && mode !== "binary") setActiveMode("binary");
+    render();
+  });
+
+  stampFindBtn.addEventListener("click", search5x5Mask);
+
+  stampRandBtn.addEventListener("click", () => {
+    const isBin = mode !== "color10";
+    maskCells = maskCells.map(() => {
+      const r = Math.random();
+      if (r < 0.35) return null;
+      return isBin ? (r < 0.68 ? 1 : 0) : Math.floor(Math.random() * 10);
+    });
+    draw5x5Mask();
+    search5x5Mask();
+  });
+
+  stampClearBtn.addEventListener("click", () => {
+    maskCells = new Array(25).fill(null);
+    maskHits = [];
+    maskCursor = -1;
+    hits = [];
+    hitCursor = -1;
+    intelCard.classList.remove("open", "miss");
+    draw5x5Mask();
+    render();
+  });
+
+  piCanvas.addEventListener("mousemove", (e) => {
+    const rect = piCanvas.getBoundingClientRect();
+    const cols = Math.max(16, Math.min(640, parseInt(gridColsInput.value, 10) || 160));
+    const zoom = Math.max(1, Math.min(12, parseInt(gridZoomInput.value, 10) || 4));
+    const c = Math.floor((e.clientX - rect.left) / zoom);
+    const r = Math.floor((e.clientY - rect.top) / zoom);
+    const idx = offset + r * cols + c;
+    if (idx >= 0 && idx < piData.length) {
+      cursorReadout.textContent = `DEC #${idx.toLocaleString()} AFTER 3. | VAL ${piData[idx]} | XY (${c}, ${r})`;
+    }
+  });
+
+  document.querySelectorAll(".ver-banner[data-open-log]").forEach((el) => {
+    el.addEventListener("click", () => {
+      legacyDrawer.classList.remove("open");
+      logDrawer.classList.add("open");
+    });
+  });
+
+  document.querySelectorAll(".ver-banner[data-open-legacy]").forEach((el) => {
+    el.addEventListener("click", openLegacySandbox);
+  });
+
+  function openLegacySandbox() {
+    welcomeBackdrop.classList.remove("open");
+    logDrawer.classList.remove("open");
+    if (!legacyFrame.srcdoc) legacyFrame.srcdoc = ./legacy_build_pi.html;
+    legacyDrawer.classList.add("open");
+  }
+
+  welcomeEnterBtn.addEventListener("click", () => welcomeBackdrop.classList.remove("open"));
+  welcomeLegacyBtn.addEventListener("click", openLegacySandbox);
+  bannerLegacyBtn.addEventListener("click", openLegacySandbox);
+
+  changelogBtn.addEventListener("click", () => {
+    legacyDrawer.classList.remove("open");
+    logDrawer.classList.toggle("open");
+  });
+
+  legacyBtn.addEventListener("click", () => {
+    logDrawer.classList.remove("open");
+    openLegacySandbox();
+  });
+
+  closeLogBtn.addEventListener("click", () => logDrawer.classList.remove("open"));
+  closeLegacyBtn.addEventListener("click", () => legacyDrawer.classList.remove("open"));
+</script>
+</body>
+</html>
