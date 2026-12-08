@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pi Pattern Finding Model (BUILD 6)</title>
+  <link id="dynamic-favicon" rel="icon" href="./favicon.png" />
   <style>
     :root {
       --bg-canvas: #060608;
@@ -96,7 +97,6 @@
       animation: panelIn 0.3s var(--ease-out);
     }
 
-    /* Top Bar */
     .topbar {
       display: flex;
       align-items: center;
@@ -215,7 +215,6 @@
       background: var(--accent-wash);
     }
 
-    /* Main Layout */
     .main-grid {
       display: grid;
       grid-template-columns: 328px 1fr;
@@ -367,7 +366,6 @@
       background: var(--accent-wash);
     }
 
-    /* Audio Deck */
     .synth-card {
       background: var(--bg-card);
       border: 1px solid var(--line-subtle);
@@ -401,7 +399,6 @@
       color: var(--ink-secondary);
     }
 
-    /* Palette & Binary Customization */
     .custom-card {
       background: var(--bg-card);
       border: 1px solid var(--line-subtle);
@@ -490,7 +487,6 @@
     }
     .dist-foot strong { color: var(--accent-soft); }
 
-    /* Stage */
     .stage-wrap {
       display: flex;
       flex-direction: column;
@@ -523,7 +519,6 @@
       position: relative;
     }
 
-    /* Visual Update Banner Strip */
     .update-strip {
       display: flex;
       gap: 8px;
@@ -553,7 +548,6 @@
     .ver-banner .v-title { font-size: 0.75rem; font-weight: 700; color: var(--ink-primary); }
     .ver-banner .v-desc { font-size: 0.67rem; color: var(--ink-secondary); }
 
-    /* Legacy Go-Back Banner inside Stage */
     .legacy-go-banner {
       display: flex;
       align-items: center;
@@ -746,7 +740,6 @@
     .stamp-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .stamp-btns .span-2 { grid-column: span 2; }
 
-    /* Welcome Modal & Drawers */
     .welcome-backdrop {
       position: fixed;
       inset: 0;
@@ -813,7 +806,6 @@
       animation: panelIn 0.2s var(--ease-out);
     }
     .drawer.open { display: flex; }
-    .drawer-wide { width: min(940px, 96vw); }
 
     .drawer-top {
       padding: 11px 16px;
@@ -860,8 +852,6 @@
       line-height: 1.55;
     }
 
-    iframe#legacy-frame { width: 100%; height: 100%; border: none; background: #050506; }
-
     .statusbar {
       padding: 0 18px;
       background: var(--bg-surface);
@@ -891,8 +881,8 @@
     <h2>Welcome to the updated Pi Pattern Searching Repo. Before you enter into the madness, we need one confirmation; stay in this version or revert to the legacy model? (you can always switch between both as much as you want at any given time)</h2>
     <p>
       v6.0 adds visual-match highlighting &amp; auto-scroll, live synth note tracking + follow scroll,
-      expanded synth waveforms/scales, custom 0–9 colors and black/white rules, and smarter expected-position math.
-      Want to open <strong>Legacy v3</strong> right now? You can jump back anytime.
+      expanded synth waveforms/scales, custom 0–9 colors and black/white rules, smarter expected-position math,
+      and custom image file favicon support. Want to open <strong>Legacy v3</strong> in a new tab right now?
     </p>
     <div class="welcome-actions">
       <button id="welcome-legacy-btn">Go Back to Legacy Version</button>
@@ -922,7 +912,9 @@
     </div>
 
     <div class="header-controls">
-      <button id="legacy-btn" title="Open Legacy v3 build">Legacy v3</button>
+      <input type="file" id="favicon-file-input" accept="image/*" style="display:none;" />
+      <button id="favicon-btn" title="Pick a custom image file for the browser tab favicon">Favicon File</button>
+      <button id="legacy-btn" title="Open Legacy v3 build in new tab">Legacy v3</button>
       <button id="changelog-btn" title="View version banners & update log">Update Logs</button>
       <button id="more-btn" class="btn-accent" disabled>+1M Digits</button>
     </div>
@@ -1081,29 +1073,29 @@
       <div class="stage-scroll" id="stage-scroll">
         <div class="update-strip" id="update-strip">
           <div class="ver-banner current" data-open-log="true">
-            <span class="v-tag mono">(v6.0) CURRENT BUILD</span>
+            <span class="v-tag mono">v6.0 // ACTIVE</span>
             <span class="v-title">Synth Follow, Custom B&amp;W &amp; Smart Est.</span>
             <span class="v-desc">Visual match scroll, live note follow &amp; custom hues.</span>
           </div>
           <div class="ver-banner" data-open-log="true">
-            <span class="v-tag mono">(v5.0) DEV-SAVE</span>
+            <span class="v-tag mono">v5.0 // SYNTH &amp; BUZZER</span>
             <span class="v-title">Harmonic Synth + Red Buzzer</span>
             <span class="v-desc">Web Audio notes, decimal index &amp; miss shake.</span>
           </div>
           <div class="ver-banner" data-open-legacy="true">
-            <span class="v-tag mono">(v3.0) LEGACY BUILD</span>
-            <span class="v-title">Revert to Legacy Build</span>
-            <span class="v-desc">Click to launch the previous snapshot.</span>
+            <span class="v-tag mono">v3.0 // LEGACY BUILD</span>
+            <span class="v-title">Open Legacy v3 (New Tab)</span>
+            <span class="v-desc">Click to launch legacy_build_pi.html in a new tab.</span>
           </div>
         </div>
 
         <div class="legacy-go-banner">
           <div>
-            <strong>WHAT TRULY CHANGED?</strong>
-            <span>Want to see what TRULY changed over the gap? Revert back to the old version and compare it yourself!</span>
+            <strong>LEGACY v3 REVERT BANNER:</strong>
+            <span>Opens <code>legacy_build_pi.html</code> in a new browser tab so you can switch builds anytime.</span>
           </div>
           <div style="display:flex;gap:6px;flex-shrink:0;">
-            <button id="banner-legacy-btn" class="btn-accent">Run Legacy Version</button>
+            <button id="banner-legacy-btn" class="btn-accent">Open Legacy in New Tab</button>
           </div>
         </div>
 
@@ -1149,7 +1141,7 @@
   </div>
 
   <footer class="statusbar mono">
-    <span>GITHUB PAGES STATIC SEARCH MODEL &bull; THROTTLED LOW-LAG RENDER</span>
+    <span>GITHUB PAGES STATIC WORKBENCH &bull; THROTTLED LOW-LAG RENDER</span>
     <span id="cursor-readout">READY</span>
   </footer>
 </div>
@@ -1161,22 +1153,22 @@
   </div>
   <div class="drawer-body">
     <div class="log-banner-card">
-      <div class="log-banner-head"><span>(v6.0) Visual Scroll, Synth Follow &amp; Customizers</span><span class="mono">MAIN</span></div>
+      <div class="log-banner-head"><span>BANNER // v6.0 — Visual Scroll, Synth Follow &amp; Customizers</span><span class="mono">CURRENT</span></div>
       <ul>
-        <li>Visual 5&times;5 search now highlights matched regions and smoothly scrolls the canvas stage directly to the hit.</li>
-        <li>Harmonic synth highlights the exact active digit/character being played and scrolls with it.</li>
-        <li>Added custom <code>0–9</code> color pickers, clickable white/black digit assignment, wave/scale/volume controls, and pattern presets (Palindromes, 4x Repeats, Ascending Runs).</li>
-        <li>Upgraded expected-hit estimation using sample-space adjustment (<code>N</code> trials / overlapping window probability) rather than a naive constant.</li>
+        <li>Visual 5&times;5 search highlights matched regions and scrolls the canvas stage directly to the hit.</li>
+        <li>Harmonic synth highlights the active digit/character being played and scrolls with it.</li>
+        <li>Added custom <code>0–9</code> color pickers, clickable white/black digit assignment, wave/scale/volume controls, and pattern presets.</li>
+        <li>Added custom image file favicon support (<code>./favicon.png</code> + local file picker) and new-tab launcher for <code>legacy_build_pi.html</code>.</li>
       </ul>
     </div>
     <div class="log-banner-card">
-      <div class="log-banner-head"><span>(v5.0) — Harmonic Synth, Red Buzzer &amp; Legacy Gate</span><span class="mono">DEV</span></div>
+      <div class="log-banner-head"><span>BANNER // v5.0 — Harmonic Synth, Red Buzzer &amp; Legacy Gate</span><span class="mono">PREVIOUS</span></div>
       <ul>
-        <li>Added Web Audio notes, exact decimal index after <code>3.</code>, occurrence odds, red buzzer shake + vignette on misses, and startup Legacy selector.</li>
+        <li>Added Web Audio notes, exact decimal index after <code>3.</code>, occurrence odds, red buzzer shake + vignette on misses, and startup selector.</li>
       </ul>
     </div>
     <div class="log-banner-card">
-      <div class="log-banner-head"><span>(v3.0) Chudnovsky Binary Splitting Core</span><span class="mono">ORIGINAL</span></div>
+      <div class="log-banner-head"><span>BANNER // v3.0 — Chudnovsky Binary Splitting Core</span><span class="mono">LEGACY</span></div>
       <ul>
         <li>Fast BigInt binary splitting for 1,000,000+ digits with windowed rendering.</li>
       </ul>
@@ -1184,77 +1176,39 @@
   </div>
 </section>
 
-<section class="drawer drawer-wide" id="legacy-drawer">
-  <div class="drawer-top">
-    <h3>Legacy v3 Sandbox (Previous Build)</h3>
-    <button id="close-legacy-btn">Close</button>
-  </div>
-  <div class="drawer-body" style="padding:0;overflow:hidden;">
-    <iframe id="legacy-frame" sandbox="allow-scripts allow-same-origin"></iframe>
-  </div>
-</section>
-
 <script>
-  const LEGACY_V3_HTML = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <title>Pi Studio Pro v3 (Legacy)</title>
-  <style>
-    body{margin:0;background:#050506;color:#f4f5f7;font-family:"Aptos","Segoe UI",system-ui,sans-serif;padding:24px;}
-    .bar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #23262f;padding-bottom:14px;margin-bottom:18px;}
-    .accent{color:#ff6b00;font-weight:700;}
-    .out{font-family:ui-monospace,Consolas,monospace;line-height:1.7;word-break:break-all;background:#0c0d10;border:1px solid #23262f;padding:16px;border-radius:8px;}
-    input,button{background:#14161b;color:#f4f5f7;border:1px solid #23262f;border-radius:6px;padding:7px 12px;font-family:inherit;}
-    button{background:#ff6b00;color:#050506;font-weight:700;border-color:#ff6b00;cursor:pointer;}
-  </style>
-</head>
-<body>
-  <div class="bar">
-    <div><span class="accent">&pi; STUDIO PRO v3.0</span> <span style="color:#8e95a5;font-size:0.85rem;">(Legacy Snapshot)</span></div>
-    <div>
-      <input id="lq" placeholder="Find digits..." />
-      <button id="lbtn">Search</button>
-    </div>
-  </div>
-  <div id="lstatus" style="color:#8e95a5;font-size:0.85rem;margin-bottom:12px;">Computing initial 250,000 digits via Chudnovsky...</div>
-  <div id="lout" class="out"></div>
-  <script>
-    const C=640320n,C3=(C*C*C)/24n;
-    function bs(a,b){
-      if(b-a===1n){
-        const P=a===0n?1n:(6n*a-5n)*(2n*a-1n)*(6n*a-1n);
-        const Q=a===0n?1n:a*a*a*C3;
-        let T=P*(13591409n+545140134n*a);
-        if(a&1n)T=-T;
-        return[P,Q,T];
-      }
-      const m=(a+b)>>1n,[Pa,Qa,Ta]=bs(a,m),[Pb,Qb,Tb]=bs(m,b);
-      return[Pa*Pb,Qa*Qb,Qb*Ta+Pa*Tb];
-    }
-    function isqrt(n){
-      if(n<2n)return n;
-      let x=1n<<BigInt((n.toString(2).length+1)>>1);
-      while(true){const y=(x+n/x)>>1n;if(y>=x)return x;x=y;}
-    }
-    setTimeout(()=>{
-      const d=250000,[P,Q,T]=bs(0n,BigInt(Math.ceil(d/14.181647)+2));
-      const sc=10n**BigInt(d+10),pi=(Q*426880n*isqrt(10005n*sc*sc))/T;
-      const s=pi.toString().slice(0,d+1);
-      document.getElementById("lstatus").textContent="Loaded "+d.toLocaleString()+" digits (v3 Legacy)";
-      function paint(q){
-        const slice=s.slice(0,15000);
-        if(!q){document.getElementById("lout").innerHTML="<span class='accent'>3.</span>"+slice.slice(1);return;}
-        const idx=slice.indexOf(q);
-        document.getElementById("lstatus").textContent=idx>=0?"First match at index "+idx:"No match in preview window";
-        document.getElementById("lout").innerHTML=slice.split(q).join("<mark style='background:#ff6b00;color:#050506'>"+q+"</mark>");
-      }
-      paint("");
-      document.getElementById("lbtn").onclick=()=>paint(document.getElementById("lq").value.trim());
-    },20);
-  <\/script>
-</body>
-</html>`;
+  const LEGACY_FILE_URL = "./legacy_build_pi.html";
+  const CUSTOM_FAVICON_FILE = "./favicon.png";
+  const FALLBACK_FAVICON_SVG = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#ff6a00"/><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" font-family="Aptos,Segoe UI,sans-serif" font-size="38" font-weight="900" fill="#060608">π</text></svg>')}`;
+
+  const dynamicFaviconEl = document.getElementById("dynamic-favicon");
+  const faviconFileInput = document.getElementById("favicon-file-input");
+  const faviconBtn = document.getElementById("favicon-btn");
+  let activeFaviconObjectUrl = null;
+
+  function applyFaviconHref(href) {
+    if (!dynamicFaviconEl) return;
+    dynamicFaviconEl.setAttribute("href", href);
+  }
+
+  function initCustomFavicon() {
+    if (!dynamicFaviconEl) return;
+    const probe = new Image();
+    probe.onload = () => applyFaviconHref(CUSTOM_FAVICON_FILE);
+    probe.onerror = () => applyFaviconHref(FALLBACK_FAVICON_SVG);
+    probe.src = `${CUSTOM_FAVICON_FILE}?v=${Date.now()}`;
+  }
+
+  faviconBtn.addEventListener("click", () => faviconFileInput.click());
+
+  faviconFileInput.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (activeFaviconObjectUrl) URL.revokeObjectURL(activeFaviconObjectUrl);
+    activeFaviconObjectUrl = URL.createObjectURL(file);
+    applyFaviconHref(activeFaviconObjectUrl);
+    faviconBtn.textContent = "Favicon Set";
+  });
 
   const workerSrc = `
     const C = 640320n;
@@ -1321,7 +1275,6 @@
   let detectBlocks = false;
   let goalDigits = 1000000;
 
-  // null = transparent wildcard (ANY); in binary: 1 = white-mapped digit, 0 = black-mapped digit; in color10: 0..9
   let maskCells = new Array(25).fill(null);
 
   let customColors = [
@@ -1329,7 +1282,6 @@
     "#06b6d4", "#3b82f6", "#a855f7", "#f43f5e", "#f8fafc"
   ];
 
-  // true = mapped to White side, false = mapped to Black side (default: 0-4 black, 5-9 white)
   let digitIsWhite = [false, false, false, false, false, true, true, true, true, true];
 
   const SCALES = {
@@ -1353,10 +1305,7 @@
   const legacyBtn = document.getElementById("legacy-btn");
   const changelogBtn = document.getElementById("changelog-btn");
   const logDrawer = document.getElementById("log-drawer");
-  const legacyDrawer = document.getElementById("legacy-drawer");
-  const legacyFrame = document.getElementById("legacy-frame");
   const closeLogBtn = document.getElementById("close-log-btn");
-  const closeLegacyBtn = document.getElementById("close-legacy-btn");
 
   const modeItems = document.querySelectorAll(".mode-item");
   const qInput = document.getElementById("q-input");
@@ -1419,7 +1368,6 @@
   const stampRandBtn = document.getElementById("stamp-rand");
   const stampClearBtn = document.getElementById("stamp-clear");
 
-  // --- CUSTOMIZERS: 0-9 COLORS & B&W CORRESPONDENCE ---
   function buildCustomizers() {
     colorPickersEl.innerHTML = "";
     bwPillsEl.innerHTML = "";
@@ -1457,7 +1405,6 @@
     }
   }
 
-  // --- SYNTH ENGINE WITH ACTIVE DIGIT HIGHLIGHT & FOLLOW SCROLL ---
   let audioCtx = null;
   let synthTimer = null;
   let synthPos = 1;
@@ -1552,7 +1499,6 @@
     setTimeout(() => redVignette.classList.remove("active"), 500);
   }
 
-  // Smarter expected-first-hit estimate accounting for N trials (1 - (1 - p)^N -> first hit ~ 1/p, adjusted if sample is finite)
   function smartExpectedPosition(base, power, totalSampleSize) {
     if (power <= 0) return "1st position";
     const log10P = power * Math.log10(base);
@@ -1712,7 +1658,7 @@
       intelCard.classList.add("miss");
       matchSteps.style.display = "none";
       intelStatus.style.color = "#f87171";
-      intelStatus.textContent = "ERROR 404: NOT FOUND";
+      intelStatus.textContent = "MISS // RED BUZZER";
       intelLoc.textContent = `Est: ${smartExpectedPosition(base, power, buf.length)}`;
       intelProb.textContent = `Odds: ${formatOdds(base, power)} • ${dt}ms`;
       triggerRedBuzzer();
@@ -1721,7 +1667,6 @@
     }
   }
 
-  // Pattern presets: palindromes, 4+ identical repeats, ascending runs
   function findPatternPreset(kind) {
     if (!piData || piData.length < 10) return;
     setActiveMode("digits");
@@ -1800,10 +1745,9 @@
     });
   }
 
-  // --- 5x5 VISUAL MASK WITH TRANSPARENT CELLS + SCROLL TO MATCH ---
   function draw5x5Mask() {
     const isBin = mode !== "color10";
-    stampModeBadge.textContent = isBin ? "Black-White + ANY" : "10-COLOR + ANY";
+    stampModeBadge.textContent = isBin ? "B&W + ANY" : "10-CLR + ANY";
     stampNote.innerHTML = isBin
       ? "Cycle: <strong>White</strong> &rarr; <strong>Black</strong> &rarr; <strong>Transparent (Any)</strong>."
       : "Cycle: <strong>0–9 Color</strong> &rarr; <strong>Transparent (Any)</strong>.";
@@ -1912,7 +1856,7 @@
       intelCard.classList.add("miss");
       matchSteps.style.display = "none";
       intelStatus.style.color = "#f87171";
-      intelStatus.textContent = "ERROR 404: NOT FOUND";
+      intelStatus.textContent = "VISUAL MISS // BUZZER";
       intelLoc.textContent = `Est: ${smartExpectedPosition(base, activeCount, piData.length)}`;
       intelProb.textContent = `Odds: ${formatOdds(base, activeCount)} • ${dt}ms`;
       triggerRedBuzzer();
@@ -2136,6 +2080,7 @@
     engine.postMessage({ cmd: "run", digits: target });
   }
 
+  initCustomFavicon();
   buildCustomizers();
   bootEngine(goalDigits);
 
@@ -2238,7 +2183,6 @@
 
   document.querySelectorAll(".ver-banner[data-open-log]").forEach((el) => {
     el.addEventListener("click", () => {
-      legacyDrawer.classList.remove("open");
       logDrawer.classList.add("open");
     });
   });
@@ -2249,9 +2193,7 @@
 
   function openLegacySandbox() {
     welcomeBackdrop.classList.remove("open");
-    logDrawer.classList.remove("open");
-    if (!legacyFrame.srcdoc) legacyFrame.srcdoc = ./legacy_build_pi.html;
-    legacyDrawer.classList.add("open");
+    window.open(LEGACY_FILE_URL, "_blank", "noopener,noreferrer");
   }
 
   welcomeEnterBtn.addEventListener("click", () => welcomeBackdrop.classList.remove("open"));
@@ -2259,17 +2201,12 @@
   bannerLegacyBtn.addEventListener("click", openLegacySandbox);
 
   changelogBtn.addEventListener("click", () => {
-    legacyDrawer.classList.remove("open");
     logDrawer.classList.toggle("open");
   });
 
-  legacyBtn.addEventListener("click", () => {
-    logDrawer.classList.remove("open");
-    openLegacySandbox();
-  });
+  legacyBtn.addEventListener("click", openLegacySandbox);
 
   closeLogBtn.addEventListener("click", () => logDrawer.classList.remove("open"));
-  closeLegacyBtn.addEventListener("click", () => legacyDrawer.classList.remove("open"));
 </script>
 </body>
 </html>
