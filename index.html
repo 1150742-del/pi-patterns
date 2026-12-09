@@ -914,7 +914,7 @@
     <div class="header-controls">
       <input type="file" id="favicon-file-input" accept="image/*" style="display:none;" />
       <button id="favicon-btn" title="Pick a custom image file for the browser tab favicon">Favicon File</button>
-      <button id="legacy-btn" title="Open Legacy v3 build in new tab">Legacy v3</button>
+      <button id="legacy-btn" title="Open Legacy v3 build in new tab">Legacy Version</button>
       <button id="changelog-btn" title="View version banners & update log">Update Logs</button>
       <button id="more-btn" class="btn-accent" disabled>+1M Digits</button>
     </div>
@@ -976,7 +976,7 @@
         <div class="pattern-tools">
           <button id="pat-pal" title="Find numeric palindromes in stream">Palindromes</button>
           <button id="pat-rep" title="Find 4+ identical consecutive digits">4x Repeats</button>
-          <button id="pat-asc" title="Find ascending runs like 1234">Asc Runs</button>
+          <button id="pat-asc" title="Find ascending runs like 1234">Ascending Runs</button>
         </div>
 
         <div class="intel-card mono" id="intel-card">
@@ -1073,17 +1073,17 @@
       <div class="stage-scroll" id="stage-scroll">
         <div class="update-strip" id="update-strip">
           <div class="ver-banner current" data-open-log="true">
-            <span class="v-tag mono">v6.0 // ACTIVE</span>
+            <span class="v-tag mono">v6.0 (ACTIVE)</span>
             <span class="v-title">Synth Follow, Custom B&amp;W &amp; Smart Est.</span>
             <span class="v-desc">Visual match scroll, live note follow &amp; custom hues.</span>
           </div>
           <div class="ver-banner" data-open-log="true">
-            <span class="v-tag mono">v5.0 // SYNTH &amp; BUZZER</span>
+            <span class="v-tag mono">v5.0 (SYNTH &amp; BUZZER)</span>
             <span class="v-title">Harmonic Synth + Red Buzzer</span>
             <span class="v-desc">Web Audio notes, decimal index &amp; miss shake.</span>
           </div>
           <div class="ver-banner" data-open-legacy="true">
-            <span class="v-tag mono">v3.0 // LEGACY BUILD</span>
+            <span class="v-tag mono">v3.0 (LEGACY BUILD)</span>
             <span class="v-title">Open Legacy v3 (New Tab)</span>
             <span class="v-desc">Click to launch legacy_build_pi.html in a new tab.</span>
           </div>
@@ -1091,8 +1091,8 @@
 
         <div class="legacy-go-banner">
           <div>
-            <strong>LEGACY v3 REVERT BANNER:</strong>
-            <span>Opens <code>legacy_build_pi.html</code> in a new browser tab so you can switch builds anytime.</span>
+            <strong>REVERT TO THE MADNESS:</strong>
+            <span>Opens the legacy version in a new browser tab so you can switch builds anytime.</span>
           </div>
           <div style="display:flex;gap:6px;flex-shrink:0;">
             <button id="banner-legacy-btn" class="btn-accent">Open Legacy in New Tab</button>
@@ -1148,12 +1148,12 @@
 
 <section class="drawer" id="log-drawer">
   <div class="drawer-top">
-    <h3>Version Banners &amp; Release Log</h3>
+    <h3>Github/Dev Update Logs</h3>
     <button id="close-log-btn">Close</button>
   </div>
   <div class="drawer-body">
     <div class="log-banner-card">
-      <div class="log-banner-head"><span>BANNER // v6.0 — Visual Scroll, Synth Follow &amp; Customizers</span><span class="mono">CURRENT</span></div>
+      <div class="log-banner-head"><span>(v6.0) — Visual Scroll, Synth Follow &amp; Customizers</span><span class="mono">CURRENT</span></div>
       <ul>
         <li>Visual 5&times;5 search highlights matched regions and scrolls the canvas stage directly to the hit.</li>
         <li>Harmonic synth highlights the active digit/character being played and scrolls with it.</li>
@@ -1162,13 +1162,13 @@
       </ul>
     </div>
     <div class="log-banner-card">
-      <div class="log-banner-head"><span>BANNER // v5.0 — Harmonic Synth, Red Buzzer &amp; Legacy Gate</span><span class="mono">PREVIOUS</span></div>
+      <div class="log-banner-head"><span>(v5.0) — Harmonic Synth, Red Buzzer &amp; Legacy Gate</span><span class="mono">PREVIOUS</span></div>
       <ul>
         <li>Added Web Audio notes, exact decimal index after <code>3.</code>, occurrence odds, red buzzer shake + vignette on misses, and startup selector.</li>
       </ul>
     </div>
     <div class="log-banner-card">
-      <div class="log-banner-head"><span>BANNER // v3.0 — Chudnovsky Binary Splitting Core</span><span class="mono">LEGACY</span></div>
+      <div class="log-banner-head"><span>(v3.0) — Chudnovsky Binary Splitting Core</span><span class="mono">LEGACY</span></div>
       <ul>
         <li>Fast BigInt binary splitting for 1,000,000+ digits with windowed rendering.</li>
       </ul>
