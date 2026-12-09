@@ -1856,7 +1856,7 @@
       intelCard.classList.add("miss");
       matchSteps.style.display = "none";
       intelStatus.style.color = "#f87171";
-      intelStatus.textContent = "VISUAL MISS // BUZZER";
+      intelStatus.textContent = "Error 404π: No match found";
       intelLoc.textContent = `Est: ${smartExpectedPosition(base, activeCount, piData.length)}`;
       intelProb.textContent = `Odds: ${formatOdds(base, activeCount)} • ${dt}ms`;
       triggerRedBuzzer();
@@ -1871,7 +1871,7 @@
     hitCursor = maskCursor;
     const m = maskHits[maskCursor];
     intelStatus.textContent = `VISUAL ${maskCursor + 1} / ${maskHits.length}`;
-    intelLoc.textContent = `At decimal #${m.off.toLocaleString()} after 3. (row ${m.r}, col ${m.c})`;
+    intelLoc.textContent = `Found at #${m.off.toLocaleString()} after 3. (row ${m.r}, col ${m.c})`;
     cursorReadout.textContent = `VISUAL ${maskCursor + 1}/${maskHits.length} @ DEC #${m.off.toLocaleString()}`;
 
     const cols = Math.max(16, Math.min(640, parseInt(gridColsInput.value, 10) || 160));
